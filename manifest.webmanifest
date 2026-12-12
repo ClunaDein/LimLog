@@ -1,0 +1,25 @@
+{
+  "name": "LimLog – Offline-Migräne-, Fatigue- & Belastbarkeits-Logbuch",
+  "short_name": "LimLog",
+  "description": "Persönliches, lokal gespeichertes Logbuch für Migräne, Fatigue, Belastbarkeit, ICF und HIT-6.",
+  "start_url": "/LimLog/",
+  "scope": "/LimLog/",
+  "display": "standalone",
+  "background_color": "#0d131a",
+  "theme_color": "#0d131a",
+  "lang": "de",
+  "icons": [
+    {
+      "src": "/LimLog/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/LimLog/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
