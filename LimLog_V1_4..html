@@ -1,0 +1,4466 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>LimLog V1.4 – Medizinisches Migräne- &amp; Belastbarkeits-Logbuch</title>
+  <style>
+    /* ==========================================================================
+       DESIGN-TOKENS & BASIS-STYLES (Dark Mode für augenfreundliche Abendnutzung)
+       ========================================================================== */
+    :root {
+      --bg-app: #0d131a;
+      --bg-surface: #151e29;
+      --bg-surface-elevated: #1c2736;
+      --bg-input: #0f161f;
+      --border-subtle: #283649;
+      --border-strong: #3a4e68;
+
+      --text-primary: #eef4fa;
+      --text-secondary: #a6b7ca;
+      --text-muted: #75889e;
+
+      --accent-teal: #14b8a6;
+      --accent-teal-hover: #0d9488;
+      --accent-teal-soft: rgba(20, 184, 166, 0.14);
+
+      --warn-amber: #f59e0b;
+      --warn-amber-soft: rgba(245, 158, 11, 0.15);
+
+      --danger-red: #ef4444;
+      --danger-red-soft: rgba(239, 68, 68, 0.16);
+
+      --success-green: #10b981;
+      --success-green-soft: rgba(16, 185, 129, 0.15);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-card: 0 6px 20px rgba(0, 0, 0, 0.32);
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.5;
+      min-height: 100vh;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ==========================================================================
+       LAYOUT & NAVIGATION
+       ========================================================================== */
+    .app-container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px 16px 84px 16px;
+    }
+
+    header.app-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent-teal), #0f766e);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.5px;
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .version-badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: var(--accent-teal-soft);
+      color: var(--accent-teal);
+      border: 1px solid rgba(20, 184, 166, 0.35);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .brand-text p {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    .privacy-pill {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      padding: 6px 11px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success-green);
+      display: inline-block;
+    }
+
+    /* Tab-Navigation */
+    nav.tab-nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: var(--bg-surface);
+      padding: 6px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 12px 10px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 48px;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .tab-btn.active {
+      background: var(--accent-teal-soft);
+      color: var(--accent-teal);
+      border-color: rgba(20, 184, 166, 0.4);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================================================
+       KARTEN, FORMULARE & TOUCH-ELEMENTE
+       ========================================================================== */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-subtitle {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--accent-teal-soft);
+      color: var(--accent-teal);
+      border: 1px solid rgba(20, 184, 166, 0.35);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    .form-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+
+    .field-hint {
+      font-size: 0.8rem;
+      font-weight: 400;
+      color: var(--text-secondary);
+    }
+
+    /* Datumssteuerung & Monats-Kalenderleiste */
+    .date-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    input[type="date"],
+    input[type="text"],
+    input[type="month"],
+    select,
+    textarea {
+      background: var(--bg-input);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      font-family: inherit;
+      font-size: 1rem;
+      min-height: 48px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    input[type="date"]:focus,
+    input[type="text"]:focus,
+    input[type="month"]:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--accent-teal);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface-elevated);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      padding: 11px 16px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      min-height: 46px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--accent-teal);
+      background: #223042;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--accent-teal);
+      border-color: var(--accent-teal);
+      color: #06211e;
+      font-weight: 700;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-teal-hover);
+      border-color: var(--accent-teal-hover);
+      color: #ffffff;
+    }
+
+    .btn-danger {
+      background: var(--danger-red-soft);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    .btn-danger:hover {
+      background: var(--danger-red);
+      color: #ffffff;
+    }
+
+    .btn-sm {
+      padding: 7px 12px;
+      min-height: 36px;
+      font-size: 0.84rem;
+    }
+
+    .month-strip-wrapper {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border-subtle);
+    }
+
+    .month-strip-title {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .day-dots-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .day-pill {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+
+    .day-pill.logged {
+      background: var(--accent-teal-soft);
+      border-color: rgba(20, 184, 166, 0.45);
+      color: var(--accent-teal);
+    }
+
+    .day-pill.logged-migraine {
+      background: var(--warn-amber-soft);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #fcd34d;
+    }
+
+    .day-pill.logged-severe {
+      background: var(--danger-red-soft);
+      border-color: rgba(239, 68, 68, 0.55);
+      color: #fca5a5;
+    }
+
+    .day-pill.selected {
+      outline: 2px solid #ffffff;
+      outline-offset: 1px;
+      font-weight: 800;
+    }
+
+    .day-status-selector {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .status-choice-btn {
+      appearance: none;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      min-height: 44px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+
+    .status-choice-btn:hover {
+      border-color: var(--accent-teal);
+      color: var(--text-primary);
+    }
+
+    .status-choice-btn.active-calm {
+      background: var(--success-green-soft);
+      border-color: var(--success-green);
+      color: #6ee7b7;
+      box-shadow: inset 0 0 0 1px var(--success-green);
+    }
+
+    .status-choice-btn.active-moderate {
+      background: var(--warn-amber-soft);
+      border-color: var(--warn-amber);
+      color: #fcd34d;
+      box-shadow: inset 0 0 0 1px var(--warn-amber);
+    }
+
+    .status-choice-btn.active-severe {
+      background: var(--danger-red-soft);
+      border-color: var(--danger-red);
+      color: #fca5a5;
+      box-shadow: inset 0 0 0 1px var(--danger-red);
+    }
+
+    /* Segmented Button Groups */
+    .segmented-group {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 8px;
+    }
+
+    .seg-btn {
+      appearance: none;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      border-radius: var(--radius-md);
+      padding: 11px 10px;
+      min-height: 50px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .seg-btn span.sub {
+      font-size: 0.72rem;
+      font-weight: 400;
+      opacity: 0.85;
+    }
+
+    .seg-btn:hover {
+      border-color: var(--accent-teal);
+      color: var(--text-primary);
+    }
+
+    .seg-btn.active {
+      background: var(--accent-teal-soft);
+      border-color: var(--accent-teal);
+      color: var(--accent-teal);
+      box-shadow: inset 0 0 0 1px var(--accent-teal);
+    }
+
+    .seg-btn.active-success {
+      background: var(--success-green-soft);
+      border-color: var(--success-green);
+      color: #6ee7b7;
+      box-shadow: inset 0 0 0 1px var(--success-green);
+    }
+
+    .seg-btn.active-warn {
+      background: var(--warn-amber-soft);
+      border-color: var(--warn-amber);
+      color: #fcd34d;
+      box-shadow: inset 0 0 0 1px var(--warn-amber);
+    }
+
+    .seg-btn.active-danger {
+      background: var(--danger-red-soft);
+      border-color: var(--danger-red);
+      color: #fca5a5;
+      box-shadow: inset 0 0 0 1px var(--danger-red);
+    }
+
+    /* Range Slider + Stepper */
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+      min-height: 54px;
+    }
+
+    .stepper-btn {
+      appearance: none;
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface-elevated);
+      color: var(--text-primary);
+      font-size: 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .stepper-btn:hover {
+      border-color: var(--accent-teal);
+      color: var(--accent-teal);
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent-teal);
+      height: 8px;
+      cursor: pointer;
+      min-width: 80px;
+    }
+
+    .slider-value-badge {
+      min-width: 66px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 1.02rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--bg-surface-elevated);
+      color: var(--accent-teal);
+      border: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+    }
+
+    /* Toggle Switch Box */
+    .toggle-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-top: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .toggle-card.active-danger {
+      background: var(--danger-red-soft);
+      border-color: var(--danger-red);
+    }
+
+    .toggle-card.active-warn {
+      background: var(--warn-amber-soft);
+      border-color: var(--warn-amber);
+    }
+
+    .toggle-card input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--danger-red);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Chips */
+    .chip-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .symptom-chip {
+      appearance: none;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      border-radius: 999px;
+      padding: 9px 14px;
+      min-height: 42px;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .symptom-chip:hover {
+      border-color: var(--accent-teal);
+      color: var(--text-primary);
+    }
+
+    .symptom-chip.active {
+      background: var(--warn-amber-soft);
+      border-color: var(--warn-amber);
+      color: #fde68a;
+    }
+
+    .symptom-chip.active-teal {
+      background: var(--accent-teal-soft);
+      border-color: var(--accent-teal);
+      color: #99f6e4;
+    }
+
+    /* Bedingte Folgeboxen */
+    .conditional-box {
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px dashed var(--border-strong);
+      animation: fadeIn 0.18s ease;
+    }
+
+    /* Leitsymptome */
+    .symptom-slider-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .symptom-slider-item {
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+    }
+
+    .symptom-slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    /* Detailwirkung Raster */
+    .detail-effect-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .detail-effect-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+    }
+
+    .detail-effect-card label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .mini-seg {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .mini-seg .seg-btn {
+      min-height: 36px;
+      padding: 6px 4px;
+      font-size: 0.78rem;
+    }
+
+    /* ==========================================================================
+       STATISTIK-KARTEN & VISUELLE BALKEN
+       ========================================================================== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .kpi-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .kpi-card.warn {
+      border-color: rgba(245, 158, 11, 0.55);
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.12), var(--bg-surface-elevated));
+    }
+
+    .kpi-card.warn .kpi-value {
+      color: #fbbf24;
+    }
+
+    .kpi-card.danger {
+      border-color: rgba(239, 68, 68, 0.6);
+      background: linear-gradient(180deg, rgba(239, 68, 68, 0.14), var(--bg-surface-elevated));
+    }
+
+    .kpi-card.danger .kpi-value {
+      color: #f87171;
+    }
+
+    .alert-banner {
+      padding: 13px 15px;
+      border-radius: var(--radius-md);
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      line-height: 1.45;
+    }
+
+    .alert-banner.danger {
+      background: var(--danger-red-soft);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      color: #fecaca;
+    }
+
+    /* Fortschritts- & Verteilungsbalken */
+    .bar-row {
+      margin-bottom: 12px;
+    }
+
+    .bar-label-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      margin-bottom: 5px;
+      color: var(--text-secondary);
+      gap: 8px;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 12px;
+      background: var(--bg-input);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent-teal);
+      transition: width 0.35s ease;
+    }
+
+    .bar-fill.amber { background: var(--warn-amber); }
+    .bar-fill.red { background: var(--danger-red); }
+    .bar-fill.green { background: var(--success-green); }
+
+    /* HIT-6 Score Box & Modal */
+    .hit6-hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .hit6-score-circle {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .hit6-score-num {
+      font-size: 2.4rem;
+      font-weight: 800;
+      color: var(--accent-teal);
+      line-height: 1;
+    }
+
+    .hit6-grade-badge {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      background: var(--accent-teal-soft);
+      color: var(--accent-teal);
+      border: 1px solid rgba(20, 184, 166, 0.4);
+    }
+
+    .hit6-question-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 60vh;
+      overflow-y: auto;
+      padding-right: 4px;
+      margin-bottom: 16px;
+    }
+
+    .hit6-q-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+
+    .hit6-q-title {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+
+    .hit6-options {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+    }
+
+    .hit6-opt-btn {
+      appearance: none;
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      border-radius: 8px;
+      padding: 7px 4px;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .hit6-opt-btn:hover {
+      border-color: var(--accent-teal);
+      color: var(--text-primary);
+    }
+
+    .hit6-opt-btn.active {
+      background: var(--accent-teal-soft);
+      border-color: var(--accent-teal);
+      color: var(--accent-teal);
+      box-shadow: inset 0 0 0 1px var(--accent-teal);
+    }
+
+    /* Eintrags-Historie Liste */
+    .entry-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .entry-item {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .entry-main {
+      flex: 1 1 240px;
+    }
+
+    .entry-date {
+      font-weight: 700;
+      font-size: 0.96rem;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .entry-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .mini-tag {
+      font-size: 0.76rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+
+    .mini-tag.t-warn {
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
+
+    .mini-tag.t-danger {
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    .entry-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* Toast Benachrichtigung & Modal */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #102a27;
+      border: 1px solid var(--accent-teal);
+      color: #ecfdf5;
+      padding: 13px 20px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      z-index: 999;
+      opacity: 0;
+      transition: all 0.25s ease;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .toast.error {
+      background: #351418;
+      border-color: var(--danger-red);
+      color: #fee2e2;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 9, 14, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      max-width: 460px;
+      width: 100%;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-box.modal-wide {
+      max-width: 680px;
+    }
+
+    .modal-box h3 {
+      margin-bottom: 8px;
+      font-size: 1.1rem;
+    }
+
+    .modal-box p {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      margin-bottom: 14px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* ==========================================================================
+       DRUCK- / PDF-BERICHTSVORSCHAU (Screen & @media print)
+       ========================================================================== */
+    .report-controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+
+    .report-control-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .report-control-field label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .report-detail-toggle-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border-subtle);
+    }
+
+    .detail-mode-switch {
+      display: inline-flex;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 3px;
+      gap: 4px;
+    }
+
+    .detail-mode-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .detail-mode-btn.active {
+      background: var(--accent-teal-soft);
+      color: var(--accent-teal);
+    }
+
+    .report-preview-box {
+      background: #ffffff;
+      color: #111827;
+      border-radius: var(--radius-md);
+      padding: 20px;
+      border: 1px solid var(--border-strong);
+      overflow-x: auto;
+    }
+
+    .report-preview-box h2 {
+      font-size: 1.18rem;
+      color: #0f172a;
+      border-bottom: 2px solid #0f766e;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+    }
+
+    .report-preview-box h3 {
+      font-size: 0.96rem;
+      color: #0f172a;
+      margin: 14px 0 8px 0;
+    }
+
+    .report-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.84rem;
+      color: #334155;
+      margin-bottom: 12px;
+    }
+
+    .report-summary-table,
+    .report-log-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      margin-bottom: 12px;
+    }
+
+    .report-summary-table th,
+    .report-summary-table td,
+    .report-log-table th,
+    .report-log-table td {
+      border: 1px solid #cbd5e1;
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .report-summary-table th,
+    .report-log-table th {
+      background: #f1f5f9;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    /* Hauptzeile & dezent hinterlegte Unterzeile pro Tageseintrag */
+    .report-log-table tr.log-main-row td {
+      background: #ffffff;
+      border-bottom: 1px dashed #cbd5e1;
+      padding: 6px 8px;
+    }
+
+    .report-log-table tr.log-main-row.alt-row td {
+      background: #fafcff;
+    }
+
+    .report-log-table tr.log-sub-row td.log-sub-cell {
+      background: #f4f8fb;
+      border-top: none;
+      border-bottom: 1.5px solid #cbd5e1;
+      padding: 6px 10px 7px 14px;
+      font-size: 0.78rem;
+      line-height: 1.38;
+      color: #1e293b;
+    }
+
+    .sub-row-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .sub-row-line {
+      display: block;
+    }
+
+    .sub-row-label {
+      font-weight: 700;
+      color: #0f766e;
+      margin-right: 4px;
+    }
+
+    .report-exec-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid #0f766e;
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: 0.83rem;
+      color: #1e293b;
+      margin-bottom: 12px;
+      line-height: 1.48;
+    }
+
+    .report-exec-box ul {
+      margin: 4px 0 0 18px;
+    }
+
+    .report-exec-box li {
+      margin-bottom: 4px;
+    }
+
+    .report-hit6-box {
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      border-left: 4px solid #0f766e;
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      color: #134e4a;
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+
+    .page-break-section {
+      margin-top: 18px;
+    }
+
+    @page {
+      margin: 14mm 12mm 19mm 12mm;
+      @bottom-right {
+        content: "Seite " counter(page) " von " counter(pages);
+        font-size: 8pt;
+        color: #475569;
+      }
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-size: 9.5pt;
+      }
+
+      header.app-header,
+      nav.tab-nav,
+      .no-print,
+      .toast,
+      .modal-backdrop {
+        display: none !important;
+      }
+
+      .app-container {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      .tab-panel:not(#tab-report) {
+        display: none !important;
+      }
+
+      #tab-report {
+        display: block !important;
+      }
+
+      .card {
+        background: #ffffff !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      .report-preview-box {
+        border: none !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+
+      .page-break-section {
+        page-break-before: always;
+        break-before: page;
+        margin-top: 0 !important;
+      }
+
+      .report-log-table {
+        page-break-inside: auto;
+        font-size: 7.8pt;
+      }
+
+      .report-log-table tr.log-main-row {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        break-after: avoid;
+        page-break-after: avoid;
+      }
+
+      .report-log-table tr.log-sub-row {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      .report-log-table tr.log-sub-row td.log-sub-cell {
+        background: #f1f5f9 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+
+    :focus-visible { outline: 3px solid #0f766e !important; outline-offset: 3px; }
+    button, input, select, textarea { font: inherit; }
+
+    @media (max-width: 600px) {
+      .tab-btn {
+        font-size: 0.85rem;
+        padding: 10px 6px;
+      }
+      .card {
+        padding: 14px;
+      }
+      .hit6-options {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- KOPFZEILE -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">LL</div>
+        <div class="brand-text">
+          <h1>LimLog <span class="version-badge">Version 1.4</span></h1>
+          <p>Offline-Migräne-, Fatigue- &amp; Belastbarkeits-Logbuch (ICF / HIT-6)</p>
+        </div>
+      </div>
+      <div class="privacy-pill" title="Alle Daten verbleiben ausschließlich lokal in Ihrem Browser">
+        <span class="status-dot"></span>
+        <span>100 % Lokal &amp; Offline (localStorage)</span>
+      </div>
+    </header>
+
+    <!-- HAUPTNAVIGATION -->
+    <nav class="tab-nav" role="tablist" aria-label="Hauptnavigation">
+      <button type="button" class="tab-btn active" data-tab="tab-log" role="tab" aria-selected="true">
+        <span>📝</span> <span>Logbuch</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="tab-stats" role="tab" aria-selected="false">
+        <span>📊</span> <span>Auswertung &amp; HIT-6</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="tab-report" role="tab" aria-selected="false">
+        <span>🖨️</span> <span>Bericht &amp; Backup</span>
+      </button>
+    </nav>
+
+    <!-- ======================================================================
+         TAB 1: LOGBUCH
+         ====================================================================== -->
+    <section id="tab-log" class="tab-panel active" role="tabpanel">
+      <!-- Datumswahl & Monats-Übersicht -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">📅 Datum &amp; Monatsüberblick</h2>
+            <p class="card-subtitle">Nicht angefasste Startwerte gelten als nicht dokumentiert. Bitte wählen Sie bei Beschwerden ausdrücklich 0, wenn keine Beschwerden vorlagen.</p>
+          </div>
+          <span id="entryStatusBadge" class="version-badge">Neuer Eintrag</span>
+        </div>
+
+        <div class="date-controls">
+          <input type="date" id="logDate" aria-label="Datum auswählen" />
+          <button type="button" class="btn btn-sm" id="btnToday">Heute</button>
+          <button type="button" class="btn btn-sm" id="btnYesterday">Gestern</button>
+          <button type="button" class="btn btn-sm" id="btnResetDefaults" title="Formular auf Standardwerte zurücksetzen">↺ Zurücksetzen</button>
+        </div>
+
+        <div class="month-strip-wrapper">
+          <div class="field-label" style="margin-bottom: 6px;">
+            <span>Tagesstatus (Gesamteinschätzung)</span>
+            <span class="field-hint">Direktauswahl für den gewählten Tag</span>
+          </div>
+          <div class="day-status-selector" id="dayStatusGroup" role="group" aria-label="Tagesstatus auswählen">
+            <button type="button" class="status-choice-btn" data-status="calm">🟢 Ruhig / stabil</button>
+            <button type="button" class="status-choice-btn" data-status="moderate">🟡 Eingeschränkt</button>
+            <button type="button" class="status-choice-btn" data-status="severe">🔴 Stark / Ausfall</button>
+          </div>
+        </div>
+
+        <div class="month-strip-wrapper">
+          <div class="month-strip-title">
+            <span id="monthStripLabel">Erfasste Tage im Monat:</span>
+            <span>🟢 Ruhig/stabil &nbsp; 🟡 Eingeschränkt/Migräne &nbsp; 🔴 Stark/Ausfall</span>
+          </div>
+          <div id="monthDayDots" class="day-dots-grid" aria-label="Tagesübersicht des Monats"></div>
+        </div>
+      </div>
+
+      <form id="dailyLogForm" novalidate>
+        <!-- SCHRITT 1: FUNKTIONELLE BELASTBARKEIT & ERHOLUNGSBEDARF -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title"><span class="step-badge">Schritt 1</span> Funktionelle Belastbarkeit &amp; Erholungsbedarf</h3>
+              <p class="card-subtitle">Zusammenhängende Belastungsblöcke, Einschränkungsgrad / Belastbarkeit und Pausenbedarf</p>
+            </div>
+          </div>
+
+          <!-- 1.1 Belastungsblöcke / Zeitblöcke (ohne "Kein Block", mit "<90 Min. mit Pausen") -->
+          <div class="form-group">
+            <div class="field-label">
+              <span>1.1 Maximaler zusammenhängender Belastungsblock heute</span>
+              <span class="field-hint">Dauer am Stück vor Symptombeginn / Abbruch (z. B. Bildschirm, Haushalt, Gespräch)</span>
+            </div>
+            <div class="segmented-group" id="maxBlockGroup" role="group" aria-label="Maximaler Belastungsblock">
+              <button type="button" class="seg-btn active-danger" data-value="< 20 Min.">&lt; 20 Min.<span class="sub">Kurzer Belastungsblock</span></button>
+              <button type="button" class="seg-btn" data-value="20–30 Min.">20–30 Min.<span class="sub">z. B. leichte Aufgaben</span></button>
+              <button type="button" class="seg-btn" data-value="31–60 Min.">31–60 Min.<span class="sub">z. B. Termin / Gespräch</span></button>
+              <button type="button" class="seg-btn" data-value="<90 Min. mit Pausen">&lt;90 Min. mit Pausen<span class="sub">Regelmäßige Pausen nötig</span></button>
+              <button type="button" class="seg-btn" data-value="> 90 Min.">&gt; 90 Min.<span class="sub">Länger belastbar</span></button>
+            </div>
+          </div>
+
+          <!-- 1.2 Einschränkungsgrad / Belastbarkeit ("Eingeschränkt" + "Kaum Einschränkungen / Leichte Aufgaben ohne Pausen") -->
+          <div class="form-group">
+            <div class="field-label">
+              <span>1.2 Einschränkungsgrad &amp; Alltagsbelastbarkeit</span>
+              <span class="field-hint">Funktionelle Einschätzung des heutigen Tages</span>
+            </div>
+            <div class="segmented-group" id="funcStatusGroup" role="group" aria-label="Einschränkungsgrad und Belastbarkeit">
+              <button type="button" class="seg-btn" data-value="Komplettausfall / Reizabschirmung">Komplettausfall<span class="sub">Reizabschirmung nötig</span></button>
+              <button type="button" class="seg-btn active-warn" data-value="Eingeschränkt">Eingeschränkt<span class="sub">Deutlich reduzierte Belastbarkeit</span></button>
+              <button type="button" class="seg-btn" data-value="Mit Pausen machbar">Mit Pausen machbar<span class="sub">Nur mit Ruhepausen</span></button>
+              <button type="button" class="seg-btn" data-value="Kaum Einschränkungen / Leichte Aufgaben ohne Pausen">Kaum Einschränkungen / Leichte Aufgaben ohne Pausen<span class="sub">Stabile Belastbarkeit</span></button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="energySlider">
+              <span>Verfügbares Energielevel (0–10)</span>
+              <span class="field-hint">0 = völlig erschöpft · 5 = mittel · 10 = volle Energie</span>
+            </label>
+            <div class="slider-row">
+              <button type="button" class="stepper-btn" id="btnEnergyDown" aria-label="Energie verringern">−</button>
+              <input type="range" id="energySlider" min="0" max="10" step="1" value="4" />
+              <button type="button" class="stepper-btn" id="btnEnergyUp" aria-label="Energie erhöhen">+</button>
+              <div class="slider-value-badge" id="energyValueDisplay">4 / 10</div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="migraineSlider">
+              <span>Migräne / Kopfschmerz (0–10)</span>
+              <span class="field-hint">0 = Kein Kopfschmerz · 5 = Mittel · 10 = Sehr stark</span>
+            </label>
+            <div class="slider-row">
+              <button type="button" class="stepper-btn" id="btnMigraineDown" aria-label="Migräne verringern">−</button>
+              <input type="range" id="migraineSlider" min="0" max="10" step="1" value="0" />
+              <button type="button" class="stepper-btn" id="btnMigraineUp" aria-label="Migräne erhöhen">+</button>
+              <div class="slider-value-badge" id="migraineValueDisplay">0 / 10</div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="restHoursSlider">
+              <span>1.3 Aktiver Ruhe- und Liegebedarf tagsüber (08:00–20:00 Uhr)</span>
+              <span class="field-hint">Schritte von 0,5 Stunden (0,0 – 12,0 h)</span>
+            </label>
+            <div class="slider-row">
+              <button type="button" class="stepper-btn" id="btnRestDown" aria-label="Ruhezeit verringern">−</button>
+              <input type="range" id="restHoursSlider" min="0" max="12" step="0.5" value="2.0" />
+              <button type="button" class="stepper-btn" id="btnRestUp" aria-label="Ruhezeit erhöhen">+</button>
+              <div class="slider-value-badge" id="restHoursDisplay">2,0 h</div>
+            </div>
+
+            <label class="toggle-card" id="shieldingCard" for="shieldingToggle">
+              <div>
+                <strong style="font-size: 0.92rem; display: block;">Komplette Reizabschirmung / Rückzug erforderlich</strong>
+                <span class="field-hint">Abgedunkelter Raum, Vermeidung von Licht, Lärm &amp; Reizen</span>
+              </div>
+              <input type="checkbox" id="shieldingToggle" />
+            </label>
+
+            <label class="toggle-card" id="pemCrashCard" for="pemCrashToggle">
+              <div>
+                <strong style="font-size: 0.92rem; display: block;">Post-Exertional-Crash / Folgetag-Verschlechterung (PEM)</strong>
+                <span class="field-hint">Direkte Erschöpfungs- oder Schmerzreaktion auf eine vorangegangene Belastung</span>
+              </div>
+              <input type="checkbox" id="pemCrashToggle" />
+            </label>
+          </div>
+        </div>
+
+        <!-- SCHRITT 2: FUNKTIONELLE EINSCHRÄNKUNGEN IM ALLTAG -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title"><span class="step-badge">Schritt 2</span> Funktionelle Einschränkungen im Alltag (ICF)</h3>
+              <p class="card-subtitle">Alltagsrelevante Teilhabe und kognitive Belastbarkeit (Basis für HIT-6 &amp; Verlaufsbericht)</p>
+            </div>
+          </div>
+
+          <!-- 2.1 Haushalt und Selbstversorgung -->
+          <div class="form-group">
+            <div class="field-label">
+              <span>2.1 Haushalt und Selbstversorgung</span>
+              <span class="field-hint">Einkauf, Kochen, Ordnung, Pflege des Wohnumfelds</span>
+            </div>
+            <div class="segmented-group" id="householdGroup" role="group" aria-label="Haushalt und Selbstversorgung">
+              <button type="button" class="seg-btn active" data-value="none">Keine wesentliche Einschränkung</button>
+              <button type="button" class="seg-btn" data-value="reduced">Um die Hälfte (&ge; 50 %) oder mehr eingeschränkt</button>
+              <button type="button" class="seg-btn" data-value="complete">Gar nicht möglich / Komplettausfall</button>
+            </div>
+
+            <div id="householdDetailsBox" class="conditional-box" style="display: none;">
+              <div class="field-label">
+                <span>Betroffene Bereiche (Mehrfachauswahl)</span>
+              </div>
+              <div class="field-label"><span>1. Betroffenen Bereich auswählen (Mehrfachauswahl möglich)</span></div>
+              <div class="chip-grid" id="householdChips" style="margin-bottom: 10px;">
+                <button type="button" class="symptom-chip" data-area="Haushalt" aria-pressed="false">Haushalt</button>
+                <button type="button" class="symptom-chip" data-area="Kochen" aria-pressed="false">Kochen</button>
+                <button type="button" class="symptom-chip" data-area="Gartenarbeit" aria-pressed="false">Gartenarbeit</button>
+                <button type="button" class="symptom-chip" data-area="Heimwerken" aria-pressed="false">Heimwerken</button>
+                <button type="button" class="symptom-chip" data-area="Einkauf" aria-pressed="false">Einkauf</button>
+                <button type="button" class="symptom-chip" data-area="Körperpflege" aria-pressed="false">Körperpflege</button>
+              </div>
+              <div id="householdRestrictionBox" style="display:none; margin-bottom:12px;">
+                <div class="field-label"><span>2. Einschränkung für den ausgewählten Bereich wählen</span></div>
+                <div class="chip-grid" id="householdRestrictionChips">
+                  <button type="button" class="symptom-chip" data-restriction="zum Ausruhen unterbrochen">zum Ausruhen unterbrochen</button>
+                  <button type="button" class="symptom-chip" data-restriction="verschoben">verschoben</button>
+                  <button type="button" class="symptom-chip" data-restriction="abgebrochen">abgebrochen</button>
+                  <button type="button" class="symptom-chip" data-restriction="nur mit Hilfe möglich">nur mit Hilfe möglich</button>
+                </div>
+                <p class="field-hint" id="householdSelectedAreaHint" aria-live="polite"></p>
+              </div>
+              <label class="field-label" for="householdNote" style="font-size: 0.85rem;">
+                <span>Notiz / ausgewählte Einschränkungen (weiterhin frei bearbeitbar)</span>
+              </label>
+              <input type="text" id="householdNote" style="width: 100%;" placeholder="Ausgewählte Einschränkungen erscheinen hier; eigener Text ist ebenfalls möglich." />
+            </div>
+          </div>
+
+          <!-- 2.2 Kognitive und kommunikative Funktion -->
+          <div class="form-group">
+            <div class="field-label">
+              <span>2.2 Kognitive und kommunikative Funktion</span>
+              <span class="field-hint">Lesen, Schriftverkehr, Termine koordinieren, Gespräche</span>
+            </div>
+            <div class="segmented-group" id="cognitiveGroup" role="group" aria-label="Kognitive und kommunikative Funktion">
+              <button type="button" class="seg-btn active" data-value="reliable">1 = möglich</button>
+              <button type="button" class="seg-btn" data-value="moderate">2 = eingeschränkt</button>
+              <button type="button" class="seg-btn" data-value="impaired">3 = erheblich eingeschränkt</button>
+            </div>
+          </div>
+
+          <!-- 2.3 Soziale Teilhabe und Mobilität -->
+          <div class="form-group">
+            <div class="field-label">
+              <span>2.3 Soziale Teilhabe und Mobilität</span>
+              <span class="field-hint">Verabredete Termine, Wege außer Haus, soziale Kontakte</span>
+            </div>
+            <div class="segmented-group" id="socialGroup" role="group" aria-label="Soziale Teilhabe und Mobilität">
+              <button type="button" class="seg-btn active" data-value="possible">Wie geplant möglich / nichts geplant</button>
+              <button type="button" class="seg-btn" data-value="cancelled">Abgesagt oder vorzeitig abgebrochen</button>
+            </div>
+
+            <div id="socialReasonBox" class="conditional-box" style="display: none;">
+              <div class="field-label">
+                <span>Hauptgrund für Absage / Abbruch</span>
+              </div>
+              <div class="segmented-group" id="socialReasonGroup" role="group" aria-label="Grund für Absage oder Abbruch">
+                <button type="button" class="seg-btn" data-value="Kopfschmerz/Migräne">Kopfschmerz / Migräne</button>
+                <button type="button" class="seg-btn" data-value="Erschöpfung/PEM">Erschöpfung / PEM</button>
+                <button type="button" class="seg-btn" data-value="Reizüberflutung/Sonstiges">Reizüberflutung / Sonstiges</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SCHRITT 3: LEITSYMPTOME UND SCHWEREGRAD -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title"><span class="step-badge">Schritt 3</span> Leitsymptome &amp; Schweregrad</h3>
+              <p class="card-subtitle">Nicht dokumentierte Symptome bleiben offen. Wählen Sie „Keine Symptome“, wenn heute keines der Symptome auftrat.</p>
+            </div>
+          </div>
+
+          <div class="chip-grid" id="symptomToggleGrid" aria-label="Leitsymptome auswählen"></div>
+          <button type="button" class="btn btn-sm" id="btnNoSymptoms">Heute keine Leitsymptome</button>
+          <div id="activeSymptomSliders" class="symptom-slider-list"></div>
+        </div>
+
+        <!-- SCHRITT 4: AKUTMEDIKATION UND BELASTUNGSKONTEXT -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title"><span class="step-badge">Schritt 4</span> Akutmedikation &amp; Belastungskontext</h3>
+              <p class="card-subtitle">Dokumentierte Schmerzmitteleinnahme, Trigger und lindernde Maßnahmen</p>
+            </div>
+          </div>
+
+          <!-- 4.1 Akutmedikation -->
+          <div class="form-group">
+            <div class="field-label">
+              <span>4.1 Akutmedikation heute eingenommen?</span>
+              <span class="field-hint">Bitte Präparat auswählen; die Zählung ist nur eine Dokumentationshilfe</span>
+            </div>
+            <div class="segmented-group" id="medTakenGroup" role="group" aria-label="Akutmedikation heute eingenommen">
+              <button type="button" class="seg-btn active" data-value="false">Nein</button>
+              <button type="button" class="seg-btn" data-value="true">Ja</button>
+            </div>
+
+            <div id="medDetailsBox" class="conditional-box" style="display: none;">
+              <div class="form-group">
+                <div class="field-label">
+                  <span>Medikament (Mehrfachauswahl möglich, keine Dosisabfrage)</span>
+                </div>
+                <div class="chip-grid" id="medNameChips">
+                  <button type="button" class="symptom-chip" data-med="Novalgin">Novalgin</button>
+                  <button type="button" class="symptom-chip" data-med="Naproxen">Naproxen</button>
+                  <button type="button" class="symptom-chip" data-med="Indometacin">Indometacin</button>
+                  <button type="button" class="symptom-chip" data-med="Pantoprazol">Pantoprazol</button>
+                  <button type="button" class="symptom-chip" data-med="Andere">Andere</button>
+                </div>
+                <div id="medOtherInputWrap" style="display: none; margin-top: 8px;">
+                  <input type="text" id="medOtherText" style="width: 100%;" placeholder="Anderes Medikament benennen..." />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <div class="field-label">
+                  <span>Gesamtwirkung</span>
+                </div>
+                <div class="segmented-group" id="medOverallGroup" role="group" aria-label="Gesamtwirkung der Akutmedikation">
+                  <button type="button" class="seg-btn" data-value="Vollständig ausreichend">Vollständig ausreichend</button>
+                  <button type="button" class="seg-btn" data-value="Unvollständig / nicht ausreichend">Unvollständig / nicht ausreichend</button>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <div class="field-label">
+                  <span>Optionale Detailwirkung</span>
+                  <span class="field-hint">Nur bei Bedarf antippen</span>
+                </div>
+                <div class="detail-effect-grid">
+                  <div class="detail-effect-card">
+                    <label>Kopfschmerz</label>
+                    <div class="mini-seg" data-effect-key="headache">
+                      <button type="button" class="seg-btn" data-val="weg">weg</button>
+                      <button type="button" class="seg-btn" data-val="reduziert">reduziert</button>
+                      <button type="button" class="seg-btn" data-val="unverändert">unverändert</button>
+                    </div>
+                  </div>
+                  <div class="detail-effect-card">
+                    <label>Übelkeit</label>
+                    <div class="mini-seg" data-effect-key="nausea">
+                      <button type="button" class="seg-btn" data-val="weg">weg</button>
+                      <button type="button" class="seg-btn" data-val="reduziert">reduziert</button>
+                      <button type="button" class="seg-btn" data-val="unverändert">unverändert</button>
+                    </div>
+                  </div>
+                  <div class="detail-effect-card">
+                    <label>Sehstörung</label>
+                    <div class="mini-seg" data-effect-key="vision">
+                      <button type="button" class="seg-btn" data-val="weg">weg</button>
+                      <button type="button" class="seg-btn" data-val="reduziert">reduziert</button>
+                      <button type="button" class="seg-btn" data-val="unverändert">unverändert</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <div class="field-label">
+                  <span>Funktionsmindernde Nebenwirkungen</span>
+                  <span class="field-hint">z. B. starke Sedierung, Schwindel, Konzentrationsstörung</span>
+                </div>
+                <div class="segmented-group" id="medSideEffectsGroup" role="group" aria-label="Funktionsmindernde Nebenwirkungen">
+                  <button type="button" class="seg-btn active" data-value="false">Nein</button>
+                  <button type="button" class="seg-btn" data-value="true">Ja</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4.2 Auslöser (Trigger) mit Zeitbezug und Linderung -->
+          <div class="form-group">
+            <div class="field-label">
+              <span>4.2 Besondere Belastung / Auslöser (Mehrfachauswahl)</span>
+            </div>
+            <div class="chip-grid" id="triggerChips">
+              <button type="button" class="symptom-chip active-teal" data-trigger="Keine">Keine</button>
+              <button type="button" class="symptom-chip" data-trigger="Körperlich">Körperlich</button>
+              <button type="button" class="symptom-chip" data-trigger="Kognitiv/Bildschirm">Kognitiv/Bildschirm</button>
+              <button type="button" class="symptom-chip" data-trigger="Sozial/Reize">Sozial/Reize</button>
+              <button type="button" class="symptom-chip" data-trigger="Arzt/Behörde">Arzt/Behörde</button>
+              <button type="button" class="symptom-chip" data-trigger="Schlafproblem">Schlafproblem</button>
+            </div>
+            <div style="margin-top: 8px;">
+              <input type="text" id="triggerNote" style="width: 100%;" placeholder='Uhrzeit &amp; Trigger-Verlauf, z. B. "16:40 Uhr: 20 Min. Bildschirm -> sofort Augenzucken, ab 17:00 Uhr Migräne"' />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div class="field-label">
+              <span>Was hat gelindert? (Mehrfachauswahl)</span>
+            </div>
+            <div class="chip-grid" id="reliefChips">
+              <button type="button" class="symptom-chip" data-relief="Reizabschirmung/Dunkelheit">Reizabschirmung/Dunkelheit</button>
+              <button type="button" class="symptom-chip" data-relief="Liegen/Schlaf">Liegen/Schlaf</button>
+              <button type="button" class="symptom-chip" data-relief="Kühlung/Wärme">Kühlung/Wärme</button>
+              <button type="button" class="symptom-chip" data-relief="Medikation">Medikation</button>
+              <button type="button" class="symptom-chip" data-relief="Entspannung">Entspannung</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="dailyNote">
+              <span>Allgemeine Tagesnotiz (optional)</span>
+            </label>
+            <textarea id="dailyNote" placeholder="Weitere Beobachtungen (z. B. Pausenbedarf, Erholungsdauer)..."></textarea>
+          </div>
+
+          <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px;">
+            <button type="submit" class="btn btn-primary" style="flex: 1 1 220px; min-height: 52px; font-size: 1.02rem;">
+              ✓ Logbuch-Eintrag speichern
+            </button>
+            <button type="button" class="btn btn-danger" id="btnDeleteCurrent" style="display: none;">
+              🗑️ Eintrag löschen
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Liste der letzten Einträge -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">📋 Zuletzt erfasste Tage</h3>
+          <span class="card-subtitle" id="totalEntriesCount">0 Einträge gesamt</span>
+        </div>
+        <div id="recentEntriesList" class="entry-list"></div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TAB 2: AUSWERTUNG & HIT-6
+         ====================================================================== -->
+    <section id="tab-stats" class="tab-panel" role="tabpanel">
+
+      <!-- HIT-6 Auswertung -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">🩺 HIT-6 Kurzcheck &amp; Beeinträchtigungs-Score (4 Wochen)</h2>
+            <p class="card-subtitle">Validiertes Instrument unabhängig von Erwerbstätigkeit (Skala: 36–78 Punkte)</p>
+          </div>
+          <button type="button" class="btn btn-sm btn-primary" id="btnOpenHit6FromStats">
+            ✏️ HIT-6 prüfen / anpassen
+          </button>
+        </div>
+
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">📊 Monatsauswertung</h2>
+            <p class="card-subtitle">Kennzahlen für Arztgespräche &amp; sozialmedizinische Beurteilung</p>
+          </div>
+          <input type="month" id="statsMonthPicker" aria-label="Monat für Auswertung wählen" />
+        </div>
+
+        <div id="mukWarningContainer"></div>
+        <div id="coverageSummary" class="card" role="status" aria-live="polite"></div>
+
+        <div class="kpi-grid" id="monthKpiGrid"></div>
+
+        <!-- HIT-6 Ergebnis direkt unter den Monats-Kennzahlen -->
+        <div id="hit6ResultContainer"></div>
+
+        <!-- Verteilung Belastungsblöcke -->
+        <h3 style="font-size: 0.96rem; margin: 16px 0 10px 0;">Verteilung der max. zusammenhängenden Belastungsblöcke</h3>
+        <div id="blockBarsContainer"></div>
+
+        <!-- Häufigste Leitsymptome im Monat -->
+        <h3 style="font-size: 0.96rem; margin: 18px 0 10px 0;">Leitsymptome im gewählten Monat (Häufigkeit &amp; Ø Intensität bei Auftreten)</h3>
+        <div id="symptomStatsContainer"></div>
+      </div>
+
+    </section>
+
+    <!-- ======================================================================
+         TAB 3: BERICHT & BACKUP
+         ====================================================================== -->
+    <section id="tab-report" class="tab-panel" role="tabpanel">
+      <!-- Aktionen: Drucken & Patientendaten -->
+      <div class="card no-print">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">🖨️ Monatsbericht erstellen</h2>
+            <p class="card-subtitle">Berichtsmonat wählen sowie Name und Geburtsdatum dauerhaft lokal hinterlegen</p>
+          </div>
+        </div>
+
+        <div class="report-controls-grid">
+          <div class="report-control-field">
+            <label for="reportMonthPicker">Auswertemonat (Monat &amp; Jahr)</label>
+            <input type="month" id="reportMonthPicker" aria-label="Berichtsmonat und Jahr wählen" />
+          </div>
+          <div class="report-control-field">
+            <label for="patientNameInput">Name (dauerhaft lokal gespeichert)</label>
+            <input type="text" id="patientNameInput" placeholder="Vorname Nachname" />
+          </div>
+          <div class="report-control-field">
+            <label for="patientDobInput">Geburtsdatum (dauerhaft lokal gespeichert)</label>
+            <input type="date" id="patientDobInput" aria-label="Geburtsdatum" />
+          </div>
+          <div class="report-control-field">
+            <button type="button" class="btn btn-primary" id="btnPrintReport" style="width: 100%; min-height: 48px;">
+              🖨️ HIT-6 prüfen &amp; PDF drucken
+            </button>
+          </div>
+        </div>
+
+        <div class="report-detail-toggle-bar">
+          <div>
+            <span style="font-size: 0.82rem; font-weight: 600; color: var(--text-primary);">Unterzeilen-Darstellung im Protokoll:</span>
+            <span style="font-size: 0.78rem; color: var(--text-secondary); margin-left: 6px;">Kompakt (Standard) spart Platz beim Drucken</span>
+          </div>
+          <div class="detail-mode-switch" role="group" aria-label="Detailgrad der Unterzeilen im Bericht">
+            <button type="button" class="detail-mode-btn active" data-detail-mode="compact">Kompakt</button>
+            <button type="button" class="detail-mode-btn" data-detail-mode="detailed">Ausführlich</button>
+          </div>
+        </div>
+
+        <p style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 10px;">
+          Vorgeschlagener PDF-Dateiname beim Drucken: <code id="suggestedPdfFilename" style="color: var(--accent-teal);"></code>
+        </p>
+      </div>
+
+      <!-- Datensicherung (JSON / CSV / Demo) -->
+      <div class="card no-print">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">💾 Datensicherung &amp; Export</h2>
+            <p class="card-subtitle">Lokales JSON-Backup (abwärtskompatibel zu V1.0–V1.2.3) und CSV-Export</p>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+          <button type="button" class="btn btn-primary" id="btnExportJson">
+            ⬇️ JSON-Backup herunterladen
+          </button>
+          <button type="button" class="btn" id="btnTriggerImport">
+            ⬆️ JSON-Backup wiederherstellen
+          </button>
+          <input type="file" id="jsonFileInput" accept=".json,application/json" style="display: none;" />
+          <button type="button" class="btn" id="btnExportCsv">
+            📑 CSV-Export (Excel / OnlyOffice)
+          </button>
+          <button type="button" class="btn" id="btnLoadDemo">
+            🧪 Demo-Beispieldaten laden
+          </button>
+        </div>
+      </div>
+
+      <!-- Vorschau / Druckbereich -->
+      <div class="card">
+        <div class="card-header no-print">
+          <h3 class="card-title">📄 Dokumentenvorschau (Drucklayout)</h3>
+          <span class="card-subtitle">Seite 1: Dashboard &amp; HIT-6 · Ab Seite 2: Chronologisches Logbuch-Protokoll</span>
+        </div>
+        <div id="printableReportArea" class="report-preview-box"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Toast Benachrichtigung -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Bestätigungs-Modal -->
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box">
+      <h3 id="modalTitle">Aktion bestätigen</h3>
+      <p id="modalMessage">Möchten Sie fortfahren?</p>
+      <div class="modal-actions" id="modalButtons"></div>
+    </div>
+  </div>
+
+  <!-- HIT-6 Monatsabschluss-Modal -->
+  <div id="hit6Modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="hit6ModalTitle">
+    <div class="modal-box modal-wide">
+      <h3 id="hit6ModalTitle">🩺 Monatsabschluss: HIT-6 Kurzcheck (letzte 4 Wochen)</h3>
+      <p id="hit6ModalSubtitle">
+        Die Antworten sind anhand Ihrer dokumentierten Tagesdaten vorausgewählt. Bitte prüfen Sie die 6 Fragen kurz auf Stimmigkeit für den gesamten Berichtsmonat.
+      </p>
+      <div id="hit6QuestionsContainer" class="hit6-question-list"></div>
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding-top: 8px; border-top: 1px solid var(--border-subtle);">
+        <div id="hit6LivePreview" style="font-size: 0.9rem; font-weight: 700; color: var(--accent-teal);"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn" id="btnHit6Cancel">Abbrechen</button>
+          <button type="button" class="btn btn-primary" id="btnHit6Confirm">✓ Übernehmen &amp; fortfahren</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ==========================================================================
+     * LimLog V1.4 – Offline-Migräne-, Fatigue- & Belastbarkeits-Logbuch
+     * 100 % Lokal, Vanilla JS, abwärtskompatibel zu V1.0 / V1.1 / V1.2.3
+     * ==========================================================================
+     */
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'limlog_v1_entries';
+      const META_KEY = 'limlog_v1_meta';
+
+      // Die 13 definierten Leitsymptome (0 = nicht vorhanden, 1..10 = Schweregrad)
+      const SYMPTOM_DEFS = [
+        { key: 'fatigue', label: '1. Erschöpfung (Fatigue)', shortLabel: 'Fatigue' },
+        { key: 'headache', label: '2. Kopfschmerzen / Migräne', shortLabel: 'Kopfschmerz/Migräne' },
+        { key: 'brainFog', label: '3. Brain Fog (Konzentration, Wortfindung, Gedächtnis)', shortLabel: 'Brain Fog' },
+        { key: 'aura', label: '4. Sehstörungen / Aura', shortLabel: 'Sehstörungen/Aura' },
+        { key: 'sensorySensitivity', label: '5. Reiz-Überempfindlichkeit (Licht, Geräusche, Gerüche)', shortLabel: 'Reiz-Überempf.' },
+        { key: 'jointPain', label: '6. Gelenkschmerzen', shortLabel: 'Gelenkschmerzen' },
+        { key: 'musclePain', label: '7. Muskelschmerzen', shortLabel: 'Muskelschmerzen' },
+        { key: 'giIssues', label: '8. Durchfall / Magen-Darm', shortLabel: 'Magen-Darm' },
+        { key: 'balanceIssues', label: '9. Gleichgewichtsstörungen', shortLabel: 'Gleichgewicht' },
+        { key: 'fineMotorIssues', label: '10. Störungen der Feinmotorik', shortLabel: 'Feinmotorik' },
+        { key: 'sleepDisturbance', label: '11. Schlafstörungen (letzte Nacht)', shortLabel: 'Schlafstörungen' },
+        { key: 'palpitations', label: '12. Herzklopfen', shortLabel: 'Herzklopfen' },
+        { key: 'anxiety', label: '13. Angstzustände', shortLabel: 'Angstzustände' }
+      ];
+
+      // Offizielle HIT-6 Fragen und Antwort-Punkte (6, 8, 10, 11, 13)
+      const HIT6_QUESTIONS = [
+        {
+          id: 'q1',
+          text: '1. Wenn Sie Kopfschmerzen haben, wie oft sind die Schmerzen stark?'
+        },
+        {
+          id: 'q2',
+          text: '2. Wie oft schränken Kopfschmerzen Ihre Fähigkeit ein, übliche tägliche Aktivitäten auszuüben (z. B. Haushalt, soziale Aktivitäten)?'
+        },
+        {
+          id: 'q3',
+          text: '3. Wenn Sie Kopfschmerzen haben, wie oft wünschen Sie sich, sich hinlegen zu können?'
+        },
+        {
+          id: 'q4',
+          text: '4. Wie oft fühlten Sie sich in den letzten 4 Wochen wegen Kopfschmerzen zu müde, um tägliche Aktivitäten auszuüben?'
+        },
+        {
+          id: 'q5',
+          text: '5. Wie oft fühlten Sie sich in den letzten 4 Wochen wegen Kopfschmerzen genervt oder gereizt?'
+        },
+        {
+          id: 'q6',
+          text: '6. Wie oft schränkten Kopfschmerzen in den letzten 4 Wochen Ihre Konzentrationsfähigkeit bei täglichen Aktivitäten ein?'
+        }
+      ];
+
+      const HIT6_CHOICES = [
+        { label: 'Nie', points: 6 },
+        { label: 'Selten', points: 8 },
+        { label: 'Manchmal', points: 10 },
+        { label: 'Sehr oft', points: 11 },
+        { label: 'Immer', points: 13 }
+      ];
+
+      const MAX_BLOCK_OPTIONS = [
+        '< 20 Min.',
+        '20–30 Min.',
+        '31–60 Min.',
+        '<90 Min. mit Pausen',
+        '> 90 Min.'
+      ];
+
+      const FUNC_STATUS_OPTIONS = [
+        'Komplettausfall / Reizabschirmung',
+        'Eingeschränkt',
+        'Mit Pausen machbar',
+        'Kaum Einschränkungen / Leichte Aufgaben ohne Pausen'
+      ];
+
+      const DEFAULT_DOCUMENT_TITLE = document.title;
+
+      // Zustand der Anwendung
+      let entriesMap = {}; // Schlüssel: "YYYY-MM-DD"
+      let hit6ByMonth = {}; // Schlüssel: "YYYY-MM" -> { q1: 10, q2: 13, ... }
+      let reportDetailMode = 'compact'; // 'compact' | 'detailed'
+      let selectedHouseholdArea = null;
+      let currentFormState = createDefaultEntry(getTodayISO());
+      let hit6ModalCallback = null;
+      let hit6TempAnswers = null;
+      let hit6ModalTargetMonth = null;
+
+      // ========================================================================
+      // HILFSFUNKTIONEN (Datum, Formatierung, Storage)
+      // ========================================================================
+      function getTodayISO() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function getYesterdayISO() {
+        const d = new Date();
+        d.setDate(d.getDate() - 1);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function isValidISODate(value) {
+        if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+        const [y, m, d] = value.split('-').map(Number);
+        const date = new Date(Date.UTC(y, m - 1, d));
+        return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+      }
+
+      function formatDateDE(isoDate) {
+        if (!isValidISODate(isoDate)) return '';
+        const [y, m, d] = isoDate.split('-');
+        const dateObj = new Date(Number(y), Number(m) - 1, Number(d));
+        const weekdays = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+        const wd = weekdays[dateObj.getDay()] || '';
+        return `${wd}, ${d}.${m}.${y}`;
+      }
+
+      function formatSimpleDateDE(isoDate) {
+        if (!isoDate || isoDate.length < 10) return isoDate || '';
+        const [y, m, d] = isoDate.split('-');
+        return `${d}.${m}.${y}`;
+      }
+
+      function getMonthNameDE(monthNum) {
+        const months = [
+          'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
+          'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'
+        ];
+        return months[Number(monthNum) - 1] || String(monthNum);
+      }
+
+      function formatMonthDE(ym) {
+        if (!ym || ym.length < 7) return ym || '';
+        const [y, m] = ym.split('-');
+        return `${getMonthNameDE(m)} ${y}`;
+      }
+
+      function buildPdfReportTitle(ym) {
+        const today = getTodayISO();
+        if (!ym || ym.length < 7) {
+          return `${today}_LimLog_Monatsbericht_'Unbekannt'`;
+        }
+        const [y, m] = ym.split('-');
+        const monthName = getMonthNameDE(m);
+        return `${today}_LimLog_Monatsbericht_'${monthName}-${y}'`;
+      }
+
+      function createEmptySymptomScores() {
+        const obj = {};
+        SYMPTOM_DEFS.forEach((s) => {
+          obj[s.key] = 0;
+        });
+        return obj;
+      }
+
+      function createDefaultEntry(dateStr) {
+        return {
+          schemaVersion: '1.4',
+          date: dateStr,
+          recordedSections: [], // explizit dokumentierte Bereiche: symptoms, function, rest, participation
+          dayStatus: 'calm', // 'calm' | 'moderate' | 'severe'
+          // Schritt 1: Funktionelle Belastbarkeit & Erholungsbedarf
+          maxLoadBlock: '< 20 Min.',
+          functionalStatus: 'Eingeschränkt',
+          energy: 4,
+          restHours: 2.0,
+          sensoryShielding: false,
+          pemCrash: false,
+          // Schritt 2: Funktionelle Einschränkungen
+          householdStatus: 'none', // 'none' | 'reduced' | 'complete'
+          householdAreas: [],
+          householdNote: '',
+          cognitiveStatus: 'reliable', // 'reliable' | 'moderate' | 'impaired'
+          socialStatus: 'possible', // 'possible' | 'cancelled'
+          socialReason: '',
+          // Schritt 3: 13 Leitsymptome (0..10)
+          symptomScores: createEmptySymptomScores(),
+          // Schritt 4: Akutmedikation & Belastungskontext
+          medTaken: false,
+          medNames: [],
+          medOtherText: '',
+          medOverallEffect: '',
+          medDetailEffects: {
+            headache: '',
+            nausea: '',
+            vision: ''
+          },
+          medSideEffects: false,
+          triggers: ['Keine'],
+          triggerNote: '',
+          reliefMeasures: [],
+          note: '',
+          // Kompatibilität zu Alt-Versionen
+          legacyMedDetails: '',
+          legacySymptoms: [],
+          updatedAt: new Date().toISOString()
+        };
+      }
+
+      /**
+       * Migriert ältere Einträge verlustfrei in das V1.3-Format.
+       */
+      function normalizeEntry(rawEntry, fallbackDate) {
+        const base = createDefaultEntry(fallbackDate || (rawEntry && rawEntry.date) || getTodayISO());
+        if (!rawEntry || typeof rawEntry !== 'object') return base;
+
+        const isV13 = rawEntry.schemaVersion === '1.3' || rawEntry.maxLoadBlock !== undefined;
+        const isV12 = rawEntry.schemaVersion === '1.2' || rawEntry.symptomScores !== undefined || rawEntry.householdStatus !== undefined;
+        const merged = Object.assign({}, base, rawEntry);
+        merged.date = isValidISODate(fallbackDate) ? fallbackDate : (isValidISODate(rawEntry.date) ? rawEntry.date : base.date);
+        merged.schemaVersion = '1.4';
+        const validRecordedSections = ['symptoms', 'function', 'rest', 'participation'];
+        merged.recordedSections = Array.isArray(rawEntry.recordedSections)
+          ? rawEntry.recordedSections.filter((x) => validRecordedSections.includes(x))
+          : [];
+        // Altbestände: positive Symptomwerte sind sicher dokumentiert; Nullwerte bleiben mehrdeutig.
+        if (!Array.isArray(rawEntry.recordedSections)) {
+          if (rawEntry.symptomScores && typeof rawEntry.symptomScores === 'object' && Object.values(rawEntry.symptomScores).some((v) => Number(v) > 0)) merged.recordedSections.push('symptoms');
+          // Nur eindeutige Abweichungen von alten Startwerten werden automatisch übernommen.
+          if (rawEntry.maxLoadBlock !== undefined && rawEntry.maxLoadBlock !== '< 20 Min.' || rawEntry.functionalStatus !== undefined && rawEntry.functionalStatus !== 'Eingeschränkt' || rawEntry.energy !== undefined && Number(rawEntry.energy) !== 4) merged.recordedSections.push('function');
+          if (rawEntry.restHours !== undefined && Number(rawEntry.restHours) !== 2 || rawEntry.sensoryShielding === true || rawEntry.pemCrash === true) merged.recordedSections.push('rest');
+          if (rawEntry.householdStatus !== undefined && rawEntry.householdStatus !== 'none' || rawEntry.cognitiveStatus !== undefined && rawEntry.cognitiveStatus !== 'reliable' || rawEntry.socialStatus !== undefined && rawEntry.socialStatus !== 'possible') merged.recordedSections.push('participation');
+        }
+
+        merged.energy = Number.isFinite(Number(rawEntry.energy))
+          ? Math.max(0, Math.min(10, Number(rawEntry.energy)))
+          : 4;
+
+        merged.restHours = Number.isFinite(Number(rawEntry.restHours))
+          ? Math.max(0, Math.min(12, Number(rawEntry.restHours)))
+          : 0;
+
+        if (rawEntry.sensoryShielding !== undefined) {
+          merged.sensoryShielding = Boolean(rawEntry.sensoryShielding);
+        } else {
+          merged.sensoryShielding = Boolean(rawEntry.bedbound);
+        }
+
+        if (rawEntry.pemCrash !== undefined) {
+          merged.pemCrash = Boolean(rawEntry.pemCrash);
+        } else {
+          merged.pemCrash = rawEntry.socialReason === 'Erschöpfung/PEM';
+        }
+
+        if (isV13 && MAX_BLOCK_OPTIONS.includes(rawEntry.maxLoadBlock)) {
+          merged.maxLoadBlock = rawEntry.maxLoadBlock;
+        } else if (rawEntry.maxLoadBlock === 'Kein Belastungsblock möglich') {
+          merged.maxLoadBlock = '< 20 Min.';
+        } else if (rawEntry.maxLoadBlock === '> 60 Min.') {
+          merged.maxLoadBlock = '<90 Min. mit Pausen';
+        } else {
+          const trigStr = String(rawEntry.triggerNote || '') + ' ' + String(rawEntry.note || '');
+          if (trigStr.includes('20 min') || trigStr.includes('20 Min') || rawEntry.capacity === '<3h' || rawEntry.capacity === '0h') {
+            merged.maxLoadBlock = '< 20 Min.';
+          } else if (rawEntry.capacity === '3-6h') {
+            merged.maxLoadBlock = '20–30 Min.';
+          } else {
+            merged.maxLoadBlock = '31–60 Min.';
+          }
+        }
+
+        if (isV13 && FUNC_STATUS_OPTIONS.includes(rawEntry.functionalStatus)) {
+          merged.functionalStatus = rawEntry.functionalStatus;
+        } else if (rawEntry.functionalStatus === 'Stark eingeschränkte Alltagsfähigkeit') {
+          merged.functionalStatus = 'Eingeschränkt';
+        } else if (rawEntry.functionalStatus === 'Nur Basisversorgung möglich') {
+          merged.functionalStatus = 'Mit Pausen machbar';
+        } else {
+          if (merged.sensoryShielding || rawEntry.householdStatus === 'complete') {
+            merged.functionalStatus = 'Komplettausfall / Reizabschirmung';
+          } else if (rawEntry.capacity === '<3h' || rawEntry.capacity === '0h' || rawEntry.householdStatus === 'reduced') {
+            merged.functionalStatus = 'Eingeschränkt';
+          } else {
+            merged.functionalStatus = 'Mit Pausen machbar';
+          }
+        }
+
+        if (!isV12 && !isV13 && rawEntry.midas && typeof rawEntry.midas === 'object') {
+          if (rawEntry.midas.workMissed) merged.householdStatus = 'complete';
+          else if (rawEntry.midas.workReduced) merged.householdStatus = 'reduced';
+          else merged.householdStatus = 'none';
+
+          if (rawEntry.midas.leisureMissed) {
+            merged.socialStatus = 'cancelled';
+            if (Number(rawEntry.migraine) >= 1) merged.socialReason = 'Kopfschmerz/Migräne';
+            else if (Number(rawEntry.fatigue) >= 1) merged.socialReason = 'Erschöpfung/PEM';
+          } else {
+            merged.socialStatus = 'possible';
+          }
+        } else {
+          const validHousehold = ['none', 'reduced', 'complete'];
+          merged.householdStatus = validHousehold.includes(rawEntry.householdStatus) ? rawEntry.householdStatus : 'none';
+          merged.householdAreas = Array.isArray(rawEntry.householdAreas) ? rawEntry.householdAreas.slice() : [];
+          merged.householdNote = typeof rawEntry.householdNote === 'string' ? rawEntry.householdNote : '';
+
+          const validCog = ['reliable', 'moderate', 'impaired'];
+          merged.cognitiveStatus = validCog.includes(rawEntry.cognitiveStatus) ? rawEntry.cognitiveStatus : 'reliable';
+
+          const validSoc = ['possible', 'cancelled'];
+          merged.socialStatus = validSoc.includes(rawEntry.socialStatus) ? rawEntry.socialStatus : 'possible';
+          merged.socialReason = typeof rawEntry.socialReason === 'string' ? rawEntry.socialReason : '';
+        }
+
+        const scores = createEmptySymptomScores();
+        if (rawEntry.symptomScores && typeof rawEntry.symptomScores === 'object') {
+          SYMPTOM_DEFS.forEach((s) => {
+            const val = Number(rawEntry.symptomScores[s.key]);
+            scores[s.key] = Number.isFinite(val) ? Math.max(0, Math.min(10, Math.round(val))) : 0;
+          });
+        } else {
+          const map03to10 = (v) => {
+            const n = Number(v) || 0;
+            if (n <= 0) return 0;
+            if (n === 1) return 3;
+            if (n === 2) return 6;
+            return 9;
+          };
+          scores.fatigue = map03to10(rawEntry.fatigue);
+          scores.headache = map03to10(rawEntry.migraine);
+        }
+        merged.symptomScores = scores;
+
+        if (!isV12 && !isV13 && rawEntry.medType !== undefined) {
+          const oldMedType = String(rawEntry.medType || 'Keine');
+          const oldDetails = String(rawEntry.medDetails || '').trim();
+          merged.medTaken = oldMedType !== 'Keine' || oldDetails.length > 0;
+          if (merged.medTaken) {
+            const combined = oldMedType !== 'Keine' && oldMedType !== 'Sonstige'
+              ? (oldDetails ? `${oldMedType}: ${oldDetails}` : oldMedType)
+              : (oldDetails || oldMedType);
+            merged.legacyMedDetails = combined;
+            merged.medNames = ['Andere'];
+            merged.medOtherText = combined;
+          }
+        } else {
+          merged.medTaken = Boolean(rawEntry.medTaken);
+          merged.medNames = Array.isArray(rawEntry.medNames) ? rawEntry.medNames.slice() : [];
+          merged.medOtherText = typeof rawEntry.medOtherText === 'string' ? rawEntry.medOtherText : '';
+          merged.medOverallEffect = typeof rawEntry.medOverallEffect === 'string' ? rawEntry.medOverallEffect : '';
+          merged.medDetailEffects = Object.assign(
+            { headache: '', nausea: '', vision: '' },
+            (rawEntry.medDetailEffects && typeof rawEntry.medDetailEffects === 'object') ? rawEntry.medDetailEffects : {}
+          );
+          merged.medSideEffects = Boolean(rawEntry.medSideEffects);
+          if (rawEntry.legacyMedDetails) merged.legacyMedDetails = String(rawEntry.legacyMedDetails);
+        }
+
+        if (Array.isArray(rawEntry.triggers) && rawEntry.triggers.length > 0) {
+          merged.triggers = rawEntry.triggers.slice();
+        } else {
+          merged.triggers = ['Keine'];
+        }
+        merged.triggerNote = typeof rawEntry.triggerNote === 'string' ? rawEntry.triggerNote : '';
+        merged.reliefMeasures = Array.isArray(rawEntry.reliefMeasures) ? rawEntry.reliefMeasures.slice() : [];
+        merged.note = typeof rawEntry.note === 'string' ? rawEntry.note : '';
+
+        if (!isV13 && merged.reliefMeasures.includes('Reizabschirmung/Dunkelheit')) {
+          merged.sensoryShielding = true;
+        }
+
+        const validDayStatus = ['calm', 'moderate', 'severe'];
+        if (validDayStatus.includes(rawEntry.dayStatus)) {
+          merged.dayStatus = rawEntry.dayStatus;
+        } else {
+          merged.dayStatus = computeAutoSeverityLevel(merged);
+        }
+
+        return merged;
+      }
+
+      function markSectionRecorded(section) {
+        if (!Array.isArray(currentFormState.recordedSections)) currentFormState.recordedSections = [];
+        if (!currentFormState.recordedSections.includes(section)) currentFormState.recordedSections.push(section);
+      }
+
+      function isSectionRecorded(entry, section) {
+        return Array.isArray(entry.recordedSections) && entry.recordedSections.includes(section);
+      }
+
+      function loadFromStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              const cleaned = {};
+              Object.keys(parsed).forEach((dateKey) => {
+                if (/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+                  cleaned[dateKey] = normalizeEntry(parsed[dateKey], dateKey);
+                }
+              });
+              entriesMap = cleaned;
+            }
+          }
+          const metaRaw = localStorage.getItem(META_KEY);
+          if (metaRaw) {
+            const meta = JSON.parse(metaRaw);
+            if (meta && typeof meta === 'object') {
+              const nameInput = document.getElementById('patientNameInput');
+              const dobInput = document.getElementById('patientDobInput');
+              if (nameInput && meta.patientName) nameInput.value = meta.patientName;
+              if (dobInput && meta.patientDob) dobInput.value = meta.patientDob;
+              if (meta.hit6ByMonth && typeof meta.hit6ByMonth === 'object') {
+                hit6ByMonth = meta.hit6ByMonth;
+              }
+            }
+          }
+        } catch (err) {
+          console.error('Fehler beim Laden aus localStorage:', err);
+          showToast('Hinweis: Lokaler Speicher konnte nicht gelesen werden.', true);
+        }
+      }
+
+      function saveToStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(entriesMap));
+          return true;
+        } catch (err) {
+          console.error('Fehler beim Speichern in localStorage:', err);
+          showToast('Fehler beim Speichern! Bitte JSON-Backup exportieren.', true);
+          return false;
+        }
+      }
+
+      function saveMetaToStorage() {
+        try {
+          const nameVal = document.getElementById('patientNameInput').value.trim();
+          const dobVal = document.getElementById('patientDobInput').value.trim();
+          localStorage.setItem(META_KEY, JSON.stringify({
+            patientName: nameVal,
+            patientDob: dobVal,
+            hit6ByMonth: hit6ByMonth
+          }));
+          return true;
+        } catch (e) {
+          console.error('Fehler beim Speichern der Metadaten:', e);
+          showToast('Metadaten konnten nicht gespeichert werden. Bitte freien Speicher prüfen und Backup erstellen.', true);
+          return false;
+        }
+      }
+
+      function showToast(message, isError = false) {
+        const toastEl = document.getElementById('toast');
+        toastEl.textContent = message;
+        toastEl.setAttribute('role', isError ? 'alert' : 'status');
+        toastEl.className = 'toast show' + (isError ? ' error' : '');
+        clearTimeout(toastEl._timer);
+        toastEl._timer = setTimeout(() => {
+          toastEl.classList.remove('show');
+        }, 3200);
+      }
+
+      function openDialog({ title, message, buttons }) {
+        const modal = document.getElementById('confirmModal');
+        document.getElementById('modalTitle').textContent = title;
+        document.getElementById('modalMessage').textContent = message;
+        const btnContainer = document.getElementById('modalButtons');
+        btnContainer.innerHTML = '';
+
+        buttons.forEach((btnDef) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'btn ' + (btnDef.className || '');
+          b.textContent = btnDef.label;
+          b.addEventListener('click', () => {
+            modal.classList.remove('open');
+            if (typeof btnDef.onClick === 'function') btnDef.onClick();
+          });
+          btnContainer.appendChild(b);
+        });
+
+        modal.classList.add('open');
+      }
+
+      // ========================================================================
+      // HILFSFUNKTIONEN FÜR EINTRAGS-BEWERTUNG & TEXTE
+      // ========================================================================
+      function computeAutoSeverityLevel(e) {
+        const head = (e.symptomScores && e.symptomScores.headache) || 0;
+        const fat = (e.symptomScores && e.symptomScores.fatigue) || 0;
+        if (e.sensoryShielding || e.pemCrash || e.householdStatus === 'complete' || head >= 7 || fat >= 8) {
+          return 'severe';
+        }
+        if (
+          head >= 1 ||
+          fat >= 4 ||
+          e.householdStatus === 'reduced' ||
+          e.socialStatus === 'cancelled' ||
+          e.cognitiveStatus === 'moderate' ||
+          e.cognitiveStatus === 'impaired' ||
+          e.functionalStatus === 'Eingeschränkt' ||
+          e.functionalStatus === 'Mit Pausen machbar'
+        ) {
+          return 'moderate';
+        }
+        return 'calm';
+      }
+
+      function getEntrySeverityLevel(rawEntry) {
+        if (rawEntry && ['calm', 'moderate', 'severe'].includes(rawEntry.dayStatus)) {
+          return rawEntry.dayStatus;
+        }
+        const e = normalizeEntry(rawEntry, rawEntry?.date);
+        return computeAutoSeverityLevel(e);
+      }
+
+      function formatMedicationSummary(rawEntry) {
+        const e = normalizeEntry(rawEntry, rawEntry?.date);
+        if (!e.medTaken) return 'Keine';
+        const parts = [];
+        e.medNames.forEach((name) => {
+          if (name === 'Andere') {
+            parts.push(e.medOtherText ? e.medOtherText : 'Andere');
+          } else {
+            parts.push(name);
+          }
+        });
+        if (parts.length === 0 && e.legacyMedDetails) {
+          parts.push(e.legacyMedDetails);
+        }
+        return parts.length > 0 ? parts.join(', ') : 'Eingenommen (ohne Präparatangabe)';
+      }
+
+      function getActiveSymptomsList(rawEntry, compact = false) {
+        const e = normalizeEntry(rawEntry, rawEntry?.date);
+        const list = [];
+        SYMPTOM_DEFS.forEach((s) => {
+          const val = Number(e.symptomScores[s.key]) || 0;
+          if (val > 0) {
+            const name = compact ? s.shortLabel : s.label.replace(/^\d+\.\s*/, '');
+            list.push({ key: s.key, label: name, score: val });
+          }
+        });
+        return list;
+      }
+
+      // ========================================================================
+      // FORMULAR-STEUERUNG (TAB 1: LOGBUCH)
+      // ========================================================================
+      function buildSymptomToggleGrid() {
+        const grid = document.getElementById('symptomToggleGrid');
+        grid.innerHTML = '';
+        SYMPTOM_DEFS.forEach((s) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'symptom-chip';
+          btn.dataset.symKey = s.key;
+          btn.textContent = s.label;
+          btn.addEventListener('click', () => {
+            const cur = Number(currentFormState.symptomScores[s.key]) || 0;
+            markSectionRecorded('symptoms');
+            currentFormState.symptomScores[s.key] = cur > 0 ? 0 : 4;
+            syncFormUI();
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      function renderActiveSymptomSliders() {
+        const container = document.getElementById('activeSymptomSliders');
+        container.innerHTML = '';
+
+        SYMPTOM_DEFS.forEach((s) => {
+          const val = Number(currentFormState.symptomScores[s.key]) || 0;
+          if (val <= 0) return;
+
+          const item = document.createElement('div');
+          item.className = 'symptom-slider-item';
+
+          const badgeColor = val >= 7 ? '#f87171' : (val >= 4 ? '#fbbf24' : 'var(--accent-teal)');
+          item.innerHTML = `
+            <div class="symptom-slider-header">
+              <span>${escapeHtml(s.label)}</span>
+              <button type="button" class="btn btn-sm" style="min-height: 28px; padding: 2px 8px; font-size: 0.76rem;" data-clear-sym="${s.key}">✕ Entfernen (0)</button>
+            </div>
+            <div class="slider-row" style="min-height: 46px; padding: 6px 10px;">
+              <button type="button" class="stepper-btn" style="width: 34px; height: 34px;" data-step-sym="${s.key}" data-delta="-1">−</button>
+              <input type="range" min="1" max="10" step="1" value="${val}" data-range-sym="${s.key}" aria-label="${escapeHtml(s.label)} Schweregrad" />
+              <button type="button" class="stepper-btn" style="width: 34px; height: 34px;" data-step-sym="${s.key}" data-delta="1">+</button>
+              <div class="slider-value-badge" style="color: ${badgeColor}; min-width: 58px;">${val} / 10</div>
+            </div>
+          `;
+
+          item.querySelector('[data-clear-sym]').addEventListener('click', () => {
+            markSectionRecorded('symptoms');
+            currentFormState.symptomScores[s.key] = 0;
+            syncFormUI();
+          });
+
+          item.querySelector('[data-range-sym]').addEventListener('input', (e) => {
+            markSectionRecorded('symptoms');
+            currentFormState.symptomScores[s.key] = Number(e.target.value);
+            syncFormUI();
+          });
+
+          item.querySelectorAll('[data-step-sym]').forEach((stepBtn) => {
+            stepBtn.addEventListener('click', () => {
+              const delta = Number(stepBtn.dataset.delta);
+              const next = Math.max(1, Math.min(10, (Number(currentFormState.symptomScores[s.key]) || 1) + delta));
+              markSectionRecorded('symptoms');
+              currentFormState.symptomScores[s.key] = next;
+              syncFormUI();
+            });
+          });
+
+          container.appendChild(item);
+        });
+      }
+
+      function loadDateIntoForm(dateStr) {
+        const existing = entriesMap[dateStr];
+        const statusBadge = document.getElementById('entryStatusBadge');
+        const deleteBtn = document.getElementById('btnDeleteCurrent');
+
+        if (existing) {
+          currentFormState = normalizeEntry(JSON.parse(JSON.stringify(existing)), dateStr);
+          statusBadge.textContent = '✓ Bereits erfasst (Bearbeitung)';
+          statusBadge.style.background = 'rgba(16, 185, 129, 0.16)';
+          statusBadge.style.color = '#34d399';
+          deleteBtn.style.display = 'inline-flex';
+        } else {
+          currentFormState = createDefaultEntry(dateStr);
+          statusBadge.textContent = 'Neuer Eintrag (Smart-Defaults)';
+          statusBadge.style.background = 'var(--accent-teal-soft)';
+          statusBadge.style.color = 'var(--accent-teal)';
+          deleteBtn.style.display = 'none';
+        }
+
+        document.getElementById('logDate').value = dateStr;
+        syncFormUI();
+        renderMonthDayDots(dateStr);
+      }
+
+      function syncFormUI() {
+        // Tagesstatus-Auswahl (grün / gelb / rot)
+        document.querySelectorAll('#dayStatusGroup .status-choice-btn').forEach((btn) => {
+          const st = btn.dataset.status;
+          btn.classList.remove('active-calm', 'active-moderate', 'active-severe');
+          if (st === currentFormState.dayStatus) {
+            btn.classList.add('active-' + st);
+          }
+        });
+
+        // 1.1 Maximaler Belastungsblock
+        document.querySelectorAll('#maxBlockGroup .seg-btn').forEach((btn) => {
+          const val = btn.dataset.value;
+          btn.classList.remove('active', 'active-warn', 'active-danger');
+          if (val === currentFormState.maxLoadBlock) {
+            if (val === '< 20 Min.') btn.classList.add('active-danger');
+            else if (val === '20–30 Min.' || val === '31–60 Min.' || val === '<90 Min. mit Pausen') btn.classList.add('active-warn');
+            else btn.classList.add('active');
+          }
+        });
+
+        // 1.2 Einschränkungsgrad & Belastbarkeit
+        document.querySelectorAll('#funcStatusGroup .seg-btn').forEach((btn) => {
+          const val = btn.dataset.value;
+          btn.classList.remove('active', 'active-success', 'active-warn', 'active-danger');
+          if (val === currentFormState.functionalStatus) {
+            if (val === 'Komplettausfall / Reizabschirmung') btn.classList.add('active-danger');
+            else if (val === 'Eingeschränkt' || val === 'Mit Pausen machbar') btn.classList.add('active-warn');
+            else btn.classList.add('active-success');
+          }
+        });
+
+        // Energie 0-10
+        const energySlider = document.getElementById('energySlider');
+        const energyBadge = document.getElementById('energyValueDisplay');
+        energySlider.value = currentFormState.energy;
+        energyBadge.textContent = `${currentFormState.energy} / 10`;
+        energyBadge.style.color = currentFormState.energy <= 3 ? '#f87171' : (currentFormState.energy <= 6 ? '#fbbf24' : '#34d399');
+
+        // Migräne / Kopfschmerz 0-10
+        const migraineVal = Number(currentFormState.symptomScores.headache) || 0;
+        const migraineSlider = document.getElementById('migraineSlider');
+        const migraineBadge = document.getElementById('migraineValueDisplay');
+        migraineSlider.value = migraineVal;
+        migraineBadge.textContent = `${migraineVal} / 10`;
+        migraineBadge.style.color = migraineVal >= 7 ? '#f87171' : (migraineVal >= 4 ? '#fbbf24' : (migraineVal >= 1 ? 'var(--accent-teal)' : '#34d399'));
+
+        // 1.3 Liege-/Ruhebedarf & Reizabschirmung & PEM-Crash
+        const restSlider = document.getElementById('restHoursSlider');
+        const restBadge = document.getElementById('restHoursDisplay');
+        restSlider.value = currentFormState.restHours;
+        restBadge.textContent = `${Number(currentFormState.restHours).toFixed(1).replace('.', ',')} h`;
+        restBadge.style.color = currentFormState.restHours >= 3 ? '#fbbf24' : 'var(--accent-teal)';
+
+        const shieldingToggle = document.getElementById('shieldingToggle');
+        const shieldingCard = document.getElementById('shieldingCard');
+        shieldingToggle.checked = Boolean(currentFormState.sensoryShielding);
+        shieldingCard.classList.toggle('active-danger', Boolean(currentFormState.sensoryShielding));
+
+        const pemCrashToggle = document.getElementById('pemCrashToggle');
+        const pemCrashCard = document.getElementById('pemCrashCard');
+        pemCrashToggle.checked = Boolean(currentFormState.pemCrash);
+        pemCrashCard.classList.toggle('active-warn', Boolean(currentFormState.pemCrash));
+
+        // 2.1 Haushalt und Selbstversorgung
+        document.querySelectorAll('#householdGroup .seg-btn').forEach((btn) => {
+          const val = btn.dataset.value;
+          btn.classList.remove('active', 'active-warn', 'active-danger');
+          if (val === currentFormState.householdStatus) {
+            if (val === 'complete') btn.classList.add('active-danger');
+            else if (val === 'reduced') btn.classList.add('active-warn');
+            else btn.classList.add('active');
+          }
+        });
+
+        const showHouseholdDetails = currentFormState.householdStatus !== 'none';
+        document.getElementById('householdDetailsBox').style.display = showHouseholdDetails ? 'block' : 'none';
+        document.querySelectorAll('#householdChips .symptom-chip').forEach((chip) => {
+          chip.classList.toggle('active', currentFormState.householdAreas.includes(chip.dataset.area));
+          chip.setAttribute('aria-pressed', String(currentFormState.householdAreas.includes(chip.dataset.area)));
+          chip.classList.toggle('selected-area', selectedHouseholdArea === chip.dataset.area);
+        });
+        document.getElementById('householdNote').value = currentFormState.householdNote || '';
+        document.getElementById('householdRestrictionBox').style.display = selectedHouseholdArea ? 'block' : 'none';
+        document.getElementById('householdSelectedAreaHint').textContent = selectedHouseholdArea ? `Ausgewählter Bereich: ${selectedHouseholdArea}` : ''; 
+
+        // 2.2 Kognitive Funktion
+        document.querySelectorAll('#cognitiveGroup .seg-btn').forEach((btn) => {
+          const val = btn.dataset.value;
+          btn.classList.remove('active', 'active-warn', 'active-danger');
+          if (val === currentFormState.cognitiveStatus) {
+            if (val === 'impaired') btn.classList.add('active-danger');
+            else if (val === 'moderate') btn.classList.add('active-warn');
+            else btn.classList.add('active');
+          }
+        });
+
+        // 2.3 Soziale Teilhabe und Mobilität
+        document.querySelectorAll('#socialGroup .seg-btn').forEach((btn) => {
+          const val = btn.dataset.value;
+          btn.classList.remove('active', 'active-warn');
+          if (val === currentFormState.socialStatus) {
+            btn.classList.add(val === 'cancelled' ? 'active-warn' : 'active');
+          }
+        });
+
+        const showSocialReason = currentFormState.socialStatus === 'cancelled';
+        document.getElementById('socialReasonBox').style.display = showSocialReason ? 'block' : 'none';
+        document.querySelectorAll('#socialReasonGroup .seg-btn').forEach((btn) => {
+          btn.classList.toggle('active-warn', btn.dataset.value === currentFormState.socialReason);
+        });
+
+        // Schritt 3: Leitsymptome
+        document.querySelectorAll('#symptomToggleGrid .symptom-chip').forEach((chip) => {
+          const key = chip.dataset.symKey;
+          const active = (Number(currentFormState.symptomScores[key]) || 0) > 0;
+          chip.classList.toggle('active', active);
+          chip.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        renderActiveSymptomSliders();
+
+        document.getElementById('btnNoSymptoms').addEventListener('click', () => {
+          markSectionRecorded('symptoms');
+          currentFormState.symptomScores = createEmptySymptomScores();
+          syncFormUI();
+        });
+
+        // Schritt 4.1: Akutmedikation
+        document.querySelectorAll('#medTakenGroup .seg-btn').forEach((btn) => {
+          const btnBool = btn.dataset.value === 'true';
+          btn.classList.remove('active', 'active-warn');
+          if (btnBool === Boolean(currentFormState.medTaken)) {
+            btn.classList.add(btnBool ? 'active-warn' : 'active');
+          }
+        });
+
+        document.getElementById('medDetailsBox').style.display = currentFormState.medTaken ? 'block' : 'none';
+        document.querySelectorAll('#medNameChips .symptom-chip').forEach((chip) => {
+          chip.classList.toggle('active', currentFormState.medNames.includes(chip.dataset.med));
+        });
+        const hasOtherMed = currentFormState.medNames.includes('Andere');
+        document.getElementById('medOtherInputWrap').style.display = hasOtherMed ? 'block' : 'none';
+        document.getElementById('medOtherText').value = currentFormState.medOtherText || '';
+
+        document.querySelectorAll('#medOverallGroup .seg-btn').forEach((btn) => {
+          btn.classList.remove('active', 'active-warn');
+          if (btn.dataset.value === currentFormState.medOverallEffect) {
+            btn.classList.add(btn.dataset.value === 'Vollständig ausreichend' ? 'active' : 'active-warn');
+          }
+        });
+
+        document.querySelectorAll('.mini-seg[data-effect-key]').forEach((group) => {
+          const key = group.dataset.effectKey;
+          const curVal = currentFormState.medDetailEffects[key] || '';
+          group.querySelectorAll('.seg-btn').forEach((btn) => {
+            btn.classList.remove('active', 'active-warn');
+            if (btn.dataset.val === curVal) {
+              btn.classList.add(curVal === 'unverändert' ? 'active-warn' : 'active');
+            }
+          });
+        });
+
+        document.querySelectorAll('#medSideEffectsGroup .seg-btn').forEach((btn) => {
+          const btnBool = btn.dataset.value === 'true';
+          btn.classList.remove('active', 'active-danger');
+          if (btnBool === Boolean(currentFormState.medSideEffects)) {
+            btn.classList.add(btnBool ? 'active-danger' : 'active');
+          }
+        });
+
+        // Schritt 4.2: Auslöser & Linderung
+        document.querySelectorAll('#triggerChips .symptom-chip').forEach((chip) => {
+          chip.classList.toggle('active-teal', currentFormState.triggers.includes(chip.dataset.trigger));
+        });
+        document.getElementById('triggerNote').value = currentFormState.triggerNote || '';
+
+        document.querySelectorAll('#reliefChips .symptom-chip').forEach((chip) => {
+          chip.classList.toggle('active-teal', currentFormState.reliefMeasures.includes(chip.dataset.relief));
+        });
+
+        document.getElementById('dailyNote').value = currentFormState.note || '';
+        document.querySelectorAll('.segmented-group .seg-btn').forEach((btn) => {
+          const group = btn.closest('.segmented-group');
+          const value = btn.dataset.value;
+          const selected = group && (btn.classList.contains('active') || btn.classList.contains('active-warn') || btn.classList.contains('active-danger'));
+          btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+        });
+      }
+
+      function renderMonthDayDots(selectedDateStr) {
+        const container = document.getElementById('monthDayDots');
+        const label = document.getElementById('monthStripLabel');
+        if (!selectedDateStr || selectedDateStr.length < 7) return;
+
+        const [yearStr, monthStr] = selectedDateStr.split('-');
+        const year = Number(yearStr);
+        const month = Number(monthStr);
+        const daysInMonth = new Date(year, month, 0).getDate();
+
+        let loggedCount = 0;
+        container.innerHTML = '';
+
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dayPadded = String(d).padStart(2, '0');
+          const iso = `${yearStr}-${monthStr}-${dayPadded}`;
+          const entry = entriesMap[iso];
+
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          pill.className = 'day-pill';
+          pill.textContent = d;
+          pill.title = formatDateDE(iso);
+
+          if (entry) {
+            loggedCount++;
+            const sev = getEntrySeverityLevel(entry);
+            if (sev === 'severe') pill.classList.add('logged-severe');
+            else if (sev === 'moderate') pill.classList.add('logged-migraine');
+            else pill.classList.add('logged');
+          }
+
+          if (iso === selectedDateStr) {
+            pill.classList.add('selected');
+          }
+
+          pill.addEventListener('click', () => {
+            loadDateIntoForm(iso);
+          });
+
+          container.appendChild(pill);
+        }
+
+        label.textContent = `${formatMonthDE(`${yearStr}-${monthStr}`)}: ${loggedCount} von ${daysInMonth} Tagen erfasst`;
+      }
+
+      function renderRecentEntries() {
+        const listEl = document.getElementById('recentEntriesList');
+        const countEl = document.getElementById('totalEntriesCount');
+        const allDates = Object.keys(entriesMap).sort((a, b) => b.localeCompare(a));
+
+        countEl.textContent = `${allDates.length} Einträge gesamt`;
+        listEl.innerHTML = '';
+
+        if (allDates.length === 0) {
+          listEl.innerHTML = '<p style="color: var(--text-secondary); font-size: 0.9rem;">Noch keine Einträge vorhanden. Speichern Sie oben Ihren ersten Logbuch-Eintrag.</p>';
+          return;
+        }
+
+        const recent = allDates.slice(0, 14);
+        recent.forEach((dateStr) => {
+          const e = normalizeEntry(entriesMap[dateStr], dateStr);
+          const item = document.createElement('div');
+          item.className = 'entry-item';
+
+          const headVal = e.symptomScores.headache || 0;
+          const fatVal = e.symptomScores.fatigue || 0;
+          const blockClass = e.maxLoadBlock === '< 20 Min.' ? 't-danger' : (e.maxLoadBlock === '> 90 Min.' ? '' : 't-warn');
+          const medStr = formatMedicationSummary(e);
+
+          item.innerHTML = `
+            <div class="entry-main">
+              <div class="entry-date">
+                <span>${formatDateDE(dateStr)}</span>
+                ${e.medTaken ? `<span class="mini-tag t-warn">💊 ${escapeHtml(medStr)}</span>` : ''}
+                ${e.sensoryShielding ? `<span class="mini-tag t-danger">🕶️ Reizabschirmung</span>` : ''}
+                ${e.pemCrash ? `<span class="mini-tag t-warn">📉 PEM-Crash</span>` : ''}
+              </div>
+              <div class="entry-badges">
+                <span class="mini-tag ${blockClass}">⏱️ Max. Block: ${escapeHtml(e.maxLoadBlock)}</span>
+                <span class="mini-tag">⚡ Energie: ${e.energy}/10</span>
+                <span class="mini-tag">🛋️ Ruhe: ${Number(e.restHours).toFixed(1).replace('.', ',')}h</span>
+                ${headVal > 0 ? `<span class="mini-tag ${headVal >= 7 ? 't-danger' : 't-warn'}">🧠 Kopfschmerz: ${headVal}/10</span>` : ''}
+                ${fatVal > 0 ? `<span class="mini-tag ${fatVal >= 7 ? 't-danger' : 't-warn'}">🔋 Fatigue: ${fatVal}/10</span>` : ''}
+                ${e.householdStatus === 'complete' ? '<span class="mini-tag t-danger">Haushalt Komplettausfall</span>' : (e.householdStatus === 'reduced' ? '<span class="mini-tag t-warn">Haushalt ≥50% red.</span>' : '')}
+                ${e.socialStatus === 'cancelled' ? '<span class="mini-tag t-warn">Teilhabe abgesagt</span>' : ''}
+              </div>
+              ${e.triggerNote ? `<div style="font-size: 0.8rem; color: #fcd34d; margin-top: 5px;">Trigger: ${escapeHtml(e.triggerNote)}</div>` : ''}
+              ${e.note ? `<div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 4px;">„${escapeHtml(e.note)}“</div>` : ''}
+            </div>
+            <div class="entry-actions">
+              <button type="button" class="btn btn-sm" data-edit-date="${dateStr}">✏️ Bearbeiten</button>
+              <button type="button" class="btn btn-sm btn-danger" data-delete-date="${dateStr}">🗑️ Löschen</button>
+            </div>
+          `;
+
+          item.querySelector('[data-edit-date]').addEventListener('click', () => {
+            loadDateIntoForm(dateStr);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+
+          item.querySelector('[data-delete-date]').addEventListener('click', () => {
+            deleteEntryByDate(dateStr);
+          });
+
+          listEl.appendChild(item);
+        });
+      }
+
+      // ========================================================================
+      // STATISTIK-BERECHNUNG & HIT-6 SMART-MAPPING
+      // ========================================================================
+      function getEntriesForMonth(ym) {
+        return Object.keys(entriesMap)
+          .filter((d) => d.startsWith(ym + '-'))
+          .sort()
+          .map((d) => normalizeEntry(entriesMap[d], d));
+      }
+
+      function calculateMonthStats(ym) {
+        const list = getEntriesForMonth(ym);
+        const totalLogged = list.length;
+        const daysInMonth = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate();
+        const daysWithoutEntry = Math.max(0, daysInMonth - totalLogged);
+        const symptomList = list.filter((e) => isSectionRecorded(e, 'symptoms'));
+        const functionList = list.filter((e) => isSectionRecorded(e, 'function'));
+        const restList = list.filter((e) => isSectionRecorded(e, 'rest'));
+        const participationList = list.filter((e) => isSectionRecorded(e, 'participation'));
+        const symptomRecordedDays = symptomList.length;
+
+        let headacheDays = 0;
+        let severeHeadacheDays = 0;
+        let headacheSum = 0;
+        let maxHeadache = 0;
+
+        let fatigueDays = 0;
+        let fatigueSum = 0;
+
+        let brainFogDays = 0;
+        let brainFogSum = 0;
+
+        let auraDays = 0;
+        let auraSum = 0;
+
+        let medDays = 0;
+        let energySum = 0;
+        let restSum = 0;
+        let restMin = null;
+        let restMax = null;
+
+        let shieldingDays = 0;
+        let pemCrashDays = 0;
+        let cognitiveImpairedDays = 0;
+        let socialCancelledDays = 0;
+        let householdImpairedDays = 0;
+        let householdCompleteDays = 0;
+        let householdReducedDays = 0;
+
+        const blockCounts = {};
+        MAX_BLOCK_OPTIONS.forEach((opt) => {
+          blockCounts[opt] = 0;
+        });
+
+        const triggerCounts = {};
+        const symptomStats = {};
+        SYMPTOM_DEFS.forEach((s) => {
+          symptomStats[s.key] = { key: s.key, label: s.label.replace(/^\d+\.\s*/, ''), days: 0, sum: 0 };
+        });
+
+        symptomList.forEach((e) => {
+          const head = Number(e.symptomScores.headache) || 0;
+          if (head >= 1) {
+            headacheDays++;
+            headacheSum += head;
+            maxHeadache = Math.max(maxHeadache, head);
+          }
+          if (head >= 7) severeHeadacheDays++;
+
+          const fat = Number(e.symptomScores.fatigue) || 0;
+          if (fat >= 5) fatigueDays++;
+          if (fat >= 1) fatigueSum += fat;
+
+          const bf = Number(e.symptomScores.brainFog) || 0;
+          if (bf >= 1) {
+            brainFogDays++;
+            brainFogSum += bf;
+          }
+
+          const au = Number(e.symptomScores.aura) || 0;
+          if (au >= 1) {
+            auraDays++;
+            auraSum += au;
+          }
+
+
+          SYMPTOM_DEFS.forEach((s) => {
+            const val = Number(e.symptomScores[s.key]) || 0;
+            if (val > 0) {
+              symptomStats[s.key].days++;
+              symptomStats[s.key].sum += val;
+            }
+          });
+        });
+
+        functionList.forEach((e) => {
+          energySum += Number(e.energy) || 0;
+          if (blockCounts[e.maxLoadBlock] !== undefined) blockCounts[e.maxLoadBlock]++;
+          (e.triggers || []).forEach((tr) => { if (tr && tr !== 'Keine') triggerCounts[tr] = (triggerCounts[tr] || 0) + 1; });
+        });
+        restList.forEach((e) => {
+          if (e.sensoryShielding) shieldingDays++;
+          if (e.pemCrash) pemCrashDays++;
+          const r = Number(e.restHours) || 0; restSum += r;
+          if (restMin === null || r < restMin) restMin = r;
+          if (restMax === null || r > restMax) restMax = r;
+        });
+        participationList.forEach((e) => {
+          if (e.cognitiveStatus === 'impaired' || e.cognitiveStatus === 'moderate') cognitiveImpairedDays++;
+          if (e.socialStatus === 'cancelled') socialCancelledDays++;
+          if (e.householdStatus === 'complete') { householdImpairedDays++; householdCompleteDays++; }
+          else if (e.householdStatus === 'reduced') { householdImpairedDays++; householdReducedDays++; }
+        });
+        list.forEach((e) => { if (e.medTaken && Array.isArray(e.medNames) && e.medNames.some((name) => ['Novalgin', 'Naproxen', 'Indometacin'].includes(name))) medDays++; });
+
+        const pct = (count, denominator = totalLogged) => (denominator > 0 ? Math.round((count / denominator) * 100) : 0);
+
+        return {
+          ym,
+          list,
+          totalLogged,
+          daysInMonth, daysWithoutEntry, coveragePct: Math.round((totalLogged / daysInMonth) * 100),
+          symptomRecordedDays, functionRecordedDays: functionList.length, restRecordedDays: restList.length, participationRecordedDays: participationList.length,
+          headacheDays,
+          headachePct: pct(headacheDays, symptomRecordedDays),
+          severeHeadacheDays,
+          maxHeadache,
+          avgHeadache: headacheDays > 0 ? (headacheSum / headacheDays).toFixed(1).replace('.', ',') : '0,0',
+          fatigueDays,
+          fatiguePct: pct(fatigueDays, symptomRecordedDays),
+          avgFatigue: symptomStats.fatigue.days > 0 ? (symptomStats.fatigue.sum / symptomStats.fatigue.days).toFixed(1).replace('.', ',') : '0,0',
+          brainFogDays,
+          brainFogPct: pct(brainFogDays, symptomRecordedDays),
+          avgBrainFog: brainFogDays > 0 ? (brainFogSum / brainFogDays).toFixed(1).replace('.', ',') : '0,0',
+          auraDays,
+          auraPct: pct(auraDays, symptomRecordedDays),
+          avgAura: auraDays > 0 ? (auraSum / auraDays).toFixed(1).replace('.', ',') : '0,0',
+          medDays,
+          shieldingDays,
+          shieldingPct: pct(shieldingDays, restList.length),
+          pemCrashDays,
+          cognitiveImpairedDays,
+          cognitivePct: pct(cognitiveImpairedDays, participationList.length),
+          socialCancelledDays,
+          socialPct: pct(socialCancelledDays, participationList.length),
+          householdImpairedDays,
+          householdPct: pct(householdImpairedDays, participationList.length),
+          householdCompleteDays,
+          householdCompletePct: pct(householdCompleteDays, participationList.length),
+          householdReducedDays,
+          householdReducedPct: pct(householdReducedDays, participationList.length),
+          avgEnergy: functionList.length > 0 ? (energySum / functionList.length).toFixed(1).replace('.', ',') : null,
+          avgRest: restList.length > 0 ? (restSum / restList.length).toFixed(1).replace('.', ',') : null,
+          restMin: restMin !== null ? restMin.toFixed(1).replace('.', ',') : '0,0',
+          restMax: restMax !== null ? restMax.toFixed(1).replace('.', ',') : '0,0',
+          blockCounts,
+          triggerCounts,
+          symptomStats
+        };
+      }
+
+      /**
+       * Berechnet Smart-Mapping-Vorschlagswerte für HIT-6 aus den Tagesdaten des Monats.
+       */
+      function suggestHit6Answers(ym) {
+        const stats = calculateMonthStats(ym);
+        const n = stats.totalLogged;
+
+        const ratioToPoints = (count) => {
+          if (n === 0 || count <= 0) return 6;
+          const p = (count / n) * 100;
+          if (p <= 15) return 8;
+          if (p <= 35) return 10;
+          if (p <= 65) return 11;
+          return 13;
+        };
+
+        let q3Days = 0;
+        let q4Days = 0;
+        let q6Days = 0;
+
+        stats.list.forEach((e) => {
+          const hasLieRelief = (e.reliefMeasures || []).includes('Liegen/Schlaf') || Number(e.restHours) >= 3;
+          if (hasLieRelief) q3Days++;
+
+          const fat = Number(e.symptomScores.fatigue) || 0;
+          const head = Number(e.symptomScores.headache) || 0;
+          if (fat >= 7 && head >= 1) q4Days++;
+
+          const bf = Number(e.symptomScores.brainFog) || 0;
+          if (bf >= 4 || e.cognitiveStatus === 'impaired') q6Days++;
+        });
+
+        const q2Days = stats.list.filter(
+          (e) => e.householdStatus === 'reduced' || e.householdStatus === 'complete' || e.socialStatus === 'cancelled'
+        ).length;
+
+        return {
+          q1: ratioToPoints(stats.severeHeadacheDays),
+          q2: ratioToPoints(q2Days),
+          q3: ratioToPoints(q3Days),
+          q4: ratioToPoints(q4Days),
+          q5: n > 0 ? 10 : 6,
+          q6: ratioToPoints(q6Days)
+        };
+      }
+
+      function getHit6Evaluation(ym) {
+        const saved = hit6ByMonth[ym];
+        const suggested = suggestHit6Answers(ym);
+        const answers = saved ? Object.assign({}, suggested, saved) : suggested;
+        const isConfirmed = Boolean(saved);
+
+        const score = HIT6_QUESTIONS.reduce((acc, q) => acc + (Number(answers[q.id]) || 6), 0);
+
+        let gradeLabel = 'Grad I – Kaum oder keine Beeinträchtigung (36–49 Pkt.)';
+        let gradeDesc = 'Geringe messbare Beeinträchtigung der Alltagsaktivitäten durch Kopfschmerzen.';
+        let gradeColor = 'var(--success-green)';
+
+        if (score >= 60) {
+          gradeLabel = 'Grad IV – Schwere Beeinträchtigung (≥ 60 Pkt.)';
+          gradeDesc = 'Erhebliche und anhaltende Einschränkung der Alltags- und Leistungsfähigkeit durch Kopfschmerzen/Migräne.';
+          gradeColor = 'var(--danger-red)';
+        } else if (score >= 56) {
+          gradeLabel = 'Grad III – Erhebliche Beeinträchtigung (56–59 Pkt.)';
+          gradeDesc = 'Deutliche Beeinträchtigung der Alltagsbewältigung und Konzentrationsfähigkeit.';
+          gradeColor = 'var(--warn-amber)';
+        } else if (score >= 50) {
+          gradeLabel = 'Grad II – Mäßige Beeinträchtigung (50–55 Pkt.)';
+          gradeDesc = 'Spürbare Einschränkungen an mehreren Tagen im Auswertungszeitraum.';
+          gradeColor = 'var(--accent-teal)';
+        }
+
+        return {
+          ym,
+          answers,
+          isConfirmed,
+          score,
+          gradeLabel,
+          gradeDesc,
+          gradeColor
+        };
+      }
+
+      function openHit6Modal(ym, onConfirmCallback) {
+        const modal = document.getElementById('hit6Modal');
+        const container = document.getElementById('hit6QuestionsContainer');
+        const livePreview = document.getElementById('hit6LivePreview');
+        const evalObj = getHit6Evaluation(ym);
+
+        hit6ModalTargetMonth = ym;
+        hit6TempAnswers = Object.assign({}, evalObj.answers);
+        hit6ModalCallback = onConfirmCallback;
+
+        document.getElementById('hit6ModalTitle').textContent = `🩺 HIT-6 Kurzcheck: ${formatMonthDE(ym)}`;
+
+        function updateLiveScore() {
+          const sum = HIT6_QUESTIONS.reduce((acc, q) => acc + (Number(hit6TempAnswers[q.id]) || 6), 0);
+          let lvl = 'Grad I (36–49)';
+          if (sum >= 60) lvl = 'Grad IV – Schwere Beeinträchtigung (≥ 60)';
+          else if (sum >= 56) lvl = 'Grad III – Erheblich (56–59)';
+          else if (sum >= 50) lvl = 'Grad II – Mäßig (50–55)';
+          livePreview.textContent = `Aktueller HIT-6 Score: ${sum} / 78 Punkte · ${lvl}`;
+        }
+
+        container.innerHTML = '';
+        HIT6_QUESTIONS.forEach((q) => {
+          const card = document.createElement('div');
+          card.className = 'hit6-q-card';
+          const curVal = Number(hit6TempAnswers[q.id]) || 6;
+
+          const btnsHtml = HIT6_CHOICES.map((c) => {
+            const activeCls = c.points === curVal ? ' active' : '';
+            return `<button type="button" class="hit6-opt-btn${activeCls}" data-qid="${q.id}" data-pts="${c.points}">${c.label}<br/><span style="font-size:0.68rem;opacity:0.75;">(${c.points} Pkt.)</span></button>`;
+          }).join('');
+
+          card.innerHTML = `
+            <div class="hit6-q-title">${escapeHtml(q.text)}</div>
+            <div class="hit6-options">${btnsHtml}</div>
+          `;
+
+          card.querySelectorAll('.hit6-opt-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const pts = Number(btn.dataset.pts);
+              hit6TempAnswers[q.id] = pts;
+              card.querySelectorAll('.hit6-opt-btn').forEach((b) => b.classList.toggle('active', b === btn));
+              updateLiveScore();
+            });
+          });
+
+          container.appendChild(card);
+        });
+
+        updateLiveScore();
+        modal.classList.add('open');
+      }
+
+      // ========================================================================
+      // AUSWERTUNG TAB RENDERING (TAB 2)
+      // ========================================================================
+      function renderStatsTab() {
+        const ym = document.getElementById('statsMonthPicker').value || getTodayISO().slice(0, 7);
+        const stats = calculateMonthStats(ym);
+        const hit6 = getHit6Evaluation(ym);
+        document.getElementById('coverageSummary').innerHTML = `<strong>Dokumentationsabdeckung – ${escapeHtml(formatMonthDE(ym))}</strong><p>${stats.totalLogged} von ${stats.daysInMonth} Kalendertagen erfasst (${stats.coveragePct} %); ${stats.daysWithoutEntry} Tage ohne Eintrag.</p><p>Explizit dokumentiert: Symptome ${stats.symptomRecordedDays} Tage · Funktion ${stats.functionRecordedDays} Tage · Ruhe/PEM ${stats.restRecordedDays} Tage · Teilhabe ${stats.participationRecordedDays} Tage. Jede Kennzahl wird nur auf die dokumentierten Tage ihres jeweiligen Bereichs bezogen.</p>`;
+
+        // Hinweis zur dokumentierten Schmerzmitteleinnahme
+        const mukEl = document.getElementById('mukWarningContainer');
+        if (stats.medDays >= 10) {
+          mukEl.innerHTML = `
+            <div class="alert-banner danger">
+              <span style="font-size: 1.3rem;">⚠️</span>
+              <div>
+                <strong>Mindestens 10 dokumentierte Schmerzmittel-Tage (${stats.medDays} Kalendertage in ${formatMonthDE(ym)}):</strong><br/>
+                Diese Zählung ist keine MÜK-Diagnose und keine allgemeingültige Grenzwertprüfung: Das Risiko hängt unter anderem von Wirkstoffklasse und Einnahmemuster ab. Bitte die Präparate und Einnahmetage ärztlich einordnen lassen.
+              </div>
+            </div>
+          `;
+        } else {
+          mukEl.innerHTML = '';
+        }
+
+        // KPI Karten
+        const kpiEl = document.getElementById('monthKpiGrid');
+        if (stats.totalLogged === 0) {
+          kpiEl.innerHTML = `
+            <div class="kpi-card" style="grid-column: 1 / -1;">
+              <div class="kpi-label">Keine Daten für ${formatMonthDE(ym)}</div>
+              <div class="kpi-value" style="font-size: 1.1rem;">0 dokumentierte Tage</div>
+              <div class="kpi-sub">Für diesen Monat liegen keine Einträge vor. Nicht erfasste Tage werden nicht als beschwerdefrei gewertet.</div>
+            </div>
+          `;
+        } else {
+          kpiEl.innerHTML = `
+            <div class="kpi-card">
+              <div class="kpi-label">Dokumentierte Tage</div>
+              <div class="kpi-value">${stats.totalLogged}</div>
+              <div class="kpi-sub">Stichprobe in ${formatMonthDE(ym)}</div>
+            </div>
+            <div class="kpi-card ${stats.fatiguePct >= 70 ? 'danger' : 'warn'}">
+              <div class="kpi-label">Fatigue-Tage (&ge; 5/10; dokumentierte Symptomtage)</div>
+              <div class="kpi-value">${stats.fatigueDays} (${stats.fatiguePct}%)</div>
+              <div class="kpi-sub">Ø Intensität: ${stats.avgFatigue} / 10</div>
+            </div>
+            <div class="kpi-card ${stats.headacheDays > 0 ? 'warn' : ''}">
+              <div class="kpi-label">Kopfschmerz / Migräne</div>
+              <div class="kpi-value">${stats.headacheDays} Tage</div>
+              <div class="kpi-sub">Mittlere Stärke = ${stats.avgHeadache}/10<br>Stärkste Attacke = ${stats.maxHeadache}/10</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Ø Ruhebedarf (08–20h)</div>
+              <div class="kpi-value">${stats.avgRest || '–'} h</div>
+              <div class="kpi-sub">${stats.shieldingDays} Tage Reizabschirmung (${stats.shieldingPct}%)</div>
+            </div>
+            <div class="kpi-card ${stats.householdPct >= 50 ? 'danger' : 'warn'}">
+              <div class="kpi-label">Haushalt &ge;50% / Ausfall</div>
+              <div class="kpi-value">${stats.householdImpairedDays} (${stats.householdPct}%)</div>
+              <div class="kpi-sub">davon ${stats.householdCompleteDays} Komplettausfall</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Dokumentierte Tage mit ausgewählten Schmerzmitteln</div>
+              <div class="kpi-value">${stats.medDays} Tage</div>
+              <div class="kpi-sub">${stats.medDays < 10 ? 'dokumentierte Tage mit ausgewählten Schmerzmitteln' : 'bitte ärztlich einordnen lassen'}</div>
+            </div>
+          `;
+        }
+
+        // Balken: Max. zusammenhängende Belastungsblöcke
+        const blockContainer = document.getElementById('blockBarsContainer');
+        if (stats.functionRecordedDays === 0) {
+          blockContainer.innerHTML = '<p style="font-size: 0.85rem; color: var(--text-secondary);">Keine ausdrücklich dokumentierten Funktionsdaten vorhanden.</p>';
+        } else {
+          const total = stats.functionRecordedDays;
+          const blockRows = [
+            { label: '< 20 Min. am Stück', count: stats.blockCounts['< 20 Min.'], cls: 'red' },
+            { label: '20–30 Min. am Stück', count: stats.blockCounts['20–30 Min.'], cls: 'amber' },
+            { label: '31–60 Min. am Stück', count: stats.blockCounts['31–60 Min.'], cls: 'amber' },
+            { label: '<90 Min. mit Pausen', count: stats.blockCounts['<90 Min. mit Pausen'], cls: 'amber' },
+            { label: '> 90 Min. am Stück', count: stats.blockCounts['> 90 Min.'], cls: 'green' }
+          ];
+          blockContainer.innerHTML = blockRows.map((r) => {
+            const pct = Math.round((r.count / total) * 100);
+            return `
+              <div class="bar-row">
+                <div class="bar-label-row">
+                  <span>${r.label}</span>
+                  <strong>${r.count} Tage (${pct} %)</strong>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill ${r.cls}" style="width: ${pct}%;"></div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Leitsymptome im Monat
+        const symContainer = document.getElementById('symptomStatsContainer');
+        if (stats.symptomRecordedDays === 0) {
+          symContainer.innerHTML = '<p style="font-size: 0.85rem; color: var(--text-secondary);">Keine ausdrücklich dokumentierten Symptomtage vorhanden.</p>';
+        } else {
+          const occurred = Object.values(stats.symptomStats)
+            .filter((s) => s.days > 0)
+            .sort((a, b) => b.days - a.days || (b.sum / b.days) - (a.sum / a.days));
+
+          if (occurred.length === 0) {
+            symContainer.innerHTML = '<p style="font-size: 0.85rem; color: var(--text-secondary);">In den dokumentierten Tagen wurden keine Leitsymptome (&gt; 0) angegeben.</p>';
+          } else {
+            symContainer.innerHTML = occurred.map((s) => {
+              const pct = Math.round((s.days / stats.symptomRecordedDays) * 100);
+              const avgScore = (s.sum / s.days).toFixed(1).replace('.', ',');
+              const cls = (s.sum / s.days) >= 7 ? 'red' : ((s.sum / s.days) >= 4 ? 'amber' : '');
+              return `
+                <div class="bar-row">
+                  <div class="bar-label-row">
+                    <span>${escapeHtml(s.label)}</span>
+                    <strong>${s.days} / ${stats.symptomRecordedDays} dokumentierte Symptomtage (${pct} %) · Ø ${avgScore}/10</strong>
+                  </div>
+                  <div class="bar-track">
+                    <div class="bar-fill ${cls}" style="width: ${pct}%;"></div>
+                  </div>
+                </div>
+              `;
+            }).join('');
+          }
+        }
+
+        // HIT-6 Ergebnis-Darstellung
+        const hit6El = document.getElementById('hit6ResultContainer');
+        if (stats.totalLogged === 0) {
+          hit6El.innerHTML = `
+            <p style="font-size: 0.88rem; color: var(--text-secondary);">
+              Für <strong>${formatMonthDE(ym)}</strong> liegen noch keine Tagesdaten vor.
+            </p>
+          `;
+        } else {
+          hit6El.innerHTML = `
+            <div class="hit6-hero">
+              <div>
+                <div style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 4px;">
+                  4-Wochen-Betrachtung (${formatMonthDE(ym)}) · Status: ${hit6.isConfirmed ? 'Fragebogen manuell erfasst' : 'heuristische Orientierung – kein HIT-6-Ergebnis'}
+                </div>
+                <div class="hit6-score-circle">
+                  <span class="hit6-score-num" style="color: ${hit6.gradeColor};">${hit6.score}</span>
+                  <span style="font-size: 1rem; color: var(--text-secondary); font-weight: 600;">/ 78 HIT-6 Punkte</span>
+                </div>
+              </div>
+              <div style="max-width: 440px;">
+                <span class="hit6-grade-badge" style="color: ${hit6.gradeColor}; border-color: ${hit6.gradeColor}; background: rgba(255,255,255,0.04);">
+                  ${hit6.gradeLabel}
+                </span>
+                <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 8px;">${hit6.gradeDesc}</p>
+              </div>
+            </div>
+            <p style="font-size: 0.78rem; color: var(--text-muted);">
+              Wichtig: Ohne manuell beantworteten Fragebogen ist dies nur eine heuristische Orientierung aus Tagesdaten und ausdrücklich kein validierter HIT-6-Score. Für einen HIT-6-Wert bitte alle sechs Fragen im Fragebogen beantworten.
+            </p>
+          `;
+        }
+      }
+
+      // ========================================================================
+      // BERICHT & DRUCKANSICHT (TAB 3 – HAUPTZEILE + DEZENTE UNTERZEILE)
+      // ========================================================================
+      function buildExecutiveBulletsHtml(ym, stats) {
+        if (stats.totalLogged === 0) {
+          return `<p>Für den Berichtsmonat ${formatMonthDE(ym)} liegen keine dokumentierten Einträge vor. Nicht erfasste Zeiträume werden nicht als beschwerdefrei bewertet.</p>`;
+        }
+        const bullets = [];
+        if (stats.symptomRecordedDays > 0) {
+          bullets.push(`<li><strong>Symptomverlauf:</strong> Fatigue ≥5/10 an ${stats.fatigueDays} von ${stats.symptomRecordedDays} ausdrücklich dokumentierten Symptomtagen (${stats.fatiguePct} %); mittlere Fatigue-Intensität bei Auftreten ${stats.avgFatigue}/10. Kopfschmerz/Migräne an ${stats.headacheDays} Tagen (${stats.headachePct} %).</li>`);
+        } else {
+          bullets.push('<li><strong>Symptomverlauf:</strong> Für diesen Monat liegen keine ausdrücklich dokumentierten Symptomtage vor.</li>');
+        }
+        if (stats.functionRecordedDays > 0) {
+          const sortedBlocks = Object.entries(stats.blockCounts).filter(([, cnt]) => cnt > 0).sort((a, b) => b[1] - a[1]);
+          const mainBlockText = sortedBlocks.length ? `${escapeHtml(sortedBlocks[0][0])} (${sortedBlocks[0][1]} von ${stats.functionRecordedDays} dokumentierten Funktionstagen)` : 'keine Belastungsblöcke erfasst';
+          const topTriggers = Object.entries(stats.triggerCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${escapeHtml(k)} (${v}x)`);
+          bullets.push(`<li><strong>Funktion und Belastbarkeit:</strong> Häufigster maximaler Belastungsblock: ${mainBlockText}. Dokumentierte Auslöser: ${topTriggers.length ? topTriggers.join(', ') : 'keine'}.</li>`);
+        } else {
+          bullets.push('<li><strong>Funktion und Belastbarkeit:</strong> Für diesen Monat liegen keine ausdrücklich dokumentierten Funktionstage vor.</li>');
+        }
+        if (stats.restRecordedDays > 0) {
+          bullets.push(`<li><strong>Ruhe und Erholung:</strong> Ø ${stats.avgRest || 'nicht dokumentiert'} Stunden Ruhebedarf an ${stats.restRecordedDays} dokumentierten Tagen; ${stats.pemCrashDays} dokumentierte PEM-Crash-Tage und ${stats.shieldingDays} Tage mit Reizabschirmung.</li>`);
+        } else {
+          bullets.push('<li><strong>Ruhe und Erholung:</strong> Keine ausdrücklich dokumentierten Ruhe-/PEM-Tage vorhanden.</li>');
+        }
+        if (stats.participationRecordedDays > 0) {
+          bullets.push(`<li><strong>Alltag und Teilhabe:</strong> Haushalt ≥50 % eingeschränkt oder ausgefallen an ${stats.householdImpairedDays} von ${stats.participationRecordedDays} dokumentierten Teilhabetagen (${stats.householdPct} %); Absagen an ${stats.socialCancelledDays} Tagen.</li>`);
+        } else {
+          bullets.push('<li><strong>Alltag und Teilhabe:</strong> Keine ausdrücklich dokumentierten Teilhabetage vorhanden.</li>');
+        }
+        return `<strong>Zusammenfassung (${stats.totalLogged} gespeicherte Tage in ${formatMonthDE(ym)}; nicht erfasste Tage werden nicht als symptomfrei gewertet):</strong><ul>${bullets.join('')}</ul>`;
+      }
+
+      /**
+       * Erzeugt den Inhalt der Unterzeile (Symptome, Funktion, Kontext) wahlweise
+       * kompakt (Standard) oder ausführlich.
+       */
+      function buildSubRowLinesHtml(e, isDetailed) {
+        const activeSyms = getActiveSymptomsList(e, !isDetailed).map(
+          (s) => `${escapeHtml(s.label)} ${s.score}/10`
+        );
+
+        const funcParts = [];
+        if (!isDetailed) {
+          if (e.householdStatus === 'complete') {
+            funcParts.push('Haushalt Komplettausfall' + (e.householdAreas?.length ? ` (${e.householdAreas.map(escapeHtml).join(', ')})` : ''));
+          } else if (e.householdStatus === 'reduced') {
+            funcParts.push('Haushalt ≥50 % red.' + (e.householdAreas?.length ? ` (${e.householdAreas.map(escapeHtml).join(', ')})` : ''));
+          }
+          if (e.householdNote) funcParts.push(escapeHtml(e.householdNote));
+          if (e.cognitiveStatus === 'impaired') funcParts.push('Kognition erheblich eingeschränkt');
+          else if (e.cognitiveStatus === 'moderate') funcParts.push('Kognition eingeschränkt');
+          if (e.socialStatus === 'cancelled') {
+            funcParts.push('Teilhabe abgesagt/abgebrochen' + (e.socialReason ? ` (${escapeHtml(e.socialReason)})` : ''));
+          }
+        } else {
+          if (e.householdStatus === 'complete') funcParts.push('Haushalt: Komplettausfall');
+          else if (e.householdStatus === 'reduced') funcParts.push('Haushalt: ≥50 % eingeschränkt');
+          if (e.householdAreas && e.householdAreas.length > 0) funcParts.push('Bereiche: ' + e.householdAreas.map(escapeHtml).join(', '));
+          if (e.householdNote) funcParts.push('Haushalt-Notiz: ' + escapeHtml(e.householdNote));
+          if (e.cognitiveStatus === 'impaired') funcParts.push('Kognition/Kommunikation: erheblich eingeschränkt');
+          else if (e.cognitiveStatus === 'moderate') funcParts.push('Kognition/Kommunikation: eingeschränkt');
+          if (e.socialStatus === 'cancelled') {
+            funcParts.push(`Teilhabe/Mobilität: abgesagt/abgebrochen${e.socialReason ? ' (' + escapeHtml(e.socialReason) + ')' : ''}`);
+          }
+        }
+
+        const contextParts = [];
+        const activeTriggers = (e.triggers || []).filter((t) => t !== 'Keine');
+        if (activeTriggers.length > 0) {
+          contextParts.push((isDetailed ? 'Auslöser: ' : 'Trigger: ') + activeTriggers.map(escapeHtml).join(', '));
+        }
+        if (e.triggerNote) contextParts.push(escapeHtml(e.triggerNote));
+        if (e.reliefMeasures && e.reliefMeasures.length > 0) {
+          contextParts.push((isDetailed ? 'Linderung: ' : 'Linderung: ') + e.reliefMeasures.map(escapeHtml).join(', '));
+        }
+        if (e.note) contextParts.push((isDetailed ? 'Notiz: ' : '') + escapeHtml(e.note));
+
+        const sep = isDetailed ? ' · ' : ' · ';
+        const lines = [];
+
+        if (activeSyms.length > 0) {
+          lines.push(`<span class="sub-row-line"><span class="sub-row-label">Symptome:</span>${activeSyms.join(sep)}</span>`);
+        }
+        if (funcParts.length > 0) {
+          lines.push(`<span class="sub-row-line"><span class="sub-row-label">Funktion:</span>${funcParts.join(sep)}</span>`);
+        }
+        if (contextParts.length > 0) {
+          lines.push(`<span class="sub-row-line"><span class="sub-row-label">Kontext:</span>${contextParts.join(sep)}</span>`);
+        }
+
+        if (lines.length === 0) {
+          return `<span class="sub-row-line" style="color:#64748b;">Keine zusätzlichen Symptome, Funktionsbeeinträchtigungen oder Kontextnotizen dokumentiert.</span>`;
+        }
+
+        return lines.join('');
+      }
+
+      function renderPrintableReport() {
+        const ym = document.getElementById('reportMonthPicker').value || getTodayISO().slice(0, 7);
+        const patientName = document.getElementById('patientNameInput').value.trim();
+        const patientDob = document.getElementById('patientDobInput').value.trim();
+        const stats = calculateMonthStats(ym);
+        const hit6 = getHit6Evaluation(ym);
+        const container = document.getElementById('printableReportArea');
+        const isDetailed = reportDetailMode === 'detailed';
+
+        const pdfTitle = buildPdfReportTitle(ym);
+        const suggestedEl = document.getElementById('suggestedPdfFilename');
+        if (suggestedEl) suggestedEl.textContent = `${pdfTitle}.pdf`;
+
+        const mukShortText = stats.medDays >= 10
+          ? `<strong style="color:#b91c1c;">${stats.medDays} Tage mit ausgewählten Schmerzmitteln</strong> (ärztlich einordnen)`
+          : `<strong>${stats.medDays} dokumentierte Tage</strong> mit ausgewählten Schmerzmitteln`;
+
+        const limitedBlockCount = (stats.blockCounts['< 20 Min.'] || 0) + (stats.blockCounts['20–30 Min.'] || 0);
+
+        let rowsHtml = '';
+        if (stats.list.length === 0) {
+          rowsHtml = '<tr><td colspan="5" style="text-align:center; padding: 14px;">Für diesen Berichtsmonat liegen noch keine dokumentierten Einträge vor.</td></tr>';
+        } else {
+          rowsHtml = stats.list.map((e, idx) => {
+            const altClass = idx % 2 === 1 ? ' alt-row' : '';
+
+            const medDetails = [];
+            if (e.medTaken) {
+              medDetails.push(`<strong>${escapeHtml(formatMedicationSummary(e))}</strong>`);
+              if (e.medOverallEffect) {
+                medDetails.push(`<span style="font-size:0.74rem;color:#334155;">Wirkung: ${escapeHtml(e.medOverallEffect)}</span>`);
+              }
+              const eff = [];
+              if (e.medDetailEffects?.headache) eff.push('KS: ' + escapeHtml(e.medDetailEffects.headache));
+              if (e.medDetailEffects?.nausea) eff.push('Übelkeit: ' + escapeHtml(e.medDetailEffects.nausea));
+              if (e.medDetailEffects?.vision) eff.push('Sehst.: ' + escapeHtml(e.medDetailEffects.vision));
+              if (eff.length > 0) {
+                medDetails.push(`<span style="font-size:0.73rem;color:#475569;">${eff.join(' · ')}</span>`);
+              }
+              if (e.medSideEffects) {
+                medDetails.push('<span style="font-size:0.74rem;color:#b91c1c;font-weight:600;">NW: Ja</span>');
+              }
+            }
+
+            const restExtras = [];
+            if (e.sensoryShielding) restExtras.push('<strong style="color:#991b1b;">Reizabschirmung</strong>');
+            if (e.pemCrash) restExtras.push('<strong style="color:#92400e;">PEM-Crash</strong>');
+
+            const funcShort = isDetailed
+              ? escapeHtml(e.functionalStatus)
+              : escapeHtml(e.functionalStatus === 'Komplettausfall / Reizabschirmung'
+                ? 'Komplettausfall'
+                : (e.functionalStatus === 'Kaum Einschränkungen / Leichte Aufgaben ohne Pausen' ? 'Kaum Einschr. / Leichte Aufg.' : e.functionalStatus));
+
+            const subLinesHtml = buildSubRowLinesHtml(e, isDetailed);
+
+            return `
+              <tr class="log-main-row${altClass}">
+                <td style="white-space: nowrap; width: 15%;"><strong>${escapeHtml(formatDateDE(e.date))}</strong></td>
+                <td style="width: 24%;"><strong>${escapeHtml(e.maxLoadBlock)}</strong><br/><span style="font-size:0.73rem;color:#475569;">${funcShort}</span></td>
+                <td style="white-space: nowrap; width: 10%;"><strong>${isSectionRecorded(e, 'function') ? `${e.energy}/10` : 'nicht dokumentiert'}</strong></td>
+                <td style="white-space: nowrap; width: 16%;"><strong>${isSectionRecorded(e, 'rest') ? `${Number(e.restHours).toFixed(1).replace('.', ',')} h` : 'nicht dokumentiert'}</strong>${restExtras.length > 0 ? '<br/><span style="font-size:0.73rem;">' + restExtras.join(' · ') + '</span>' : ''}</td>
+                <td style="width: 35%;">${e.medTaken ? medDetails.join('<br/>') : '<span style="color:#64748b;">Keine</span>'}</td>
+              </tr>
+              <tr class="log-sub-row${altClass}">
+                <td colspan="5" class="log-sub-cell">
+                  <div class="sub-row-lines">${subLinesHtml}</div>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        container.innerHTML = `
+          <h2>Verlaufsdokumentation: Migräne, Erschöpfung &amp; Belastbarkeit (LimLog V1.4)</h2>
+          <div class="report-meta">
+            <div><strong>Berichtsmonat:</strong> ${formatMonthDE(ym)}</div>
+            ${patientName ? `<div><strong>Name:</strong> ${escapeHtml(patientName)}</div>` : ''}
+            ${patientDob ? `<div><strong>Geburtsdatum:</strong> ${formatSimpleDateDE(patientDob)}</div>` : ''}
+            <div><strong>Erstellungsdatum:</strong> ${formatSimpleDateDE(getTodayISO())}</div>
+          </div>
+
+          <h3>1. Klinische Zusammenfassung &amp; Monatskennzahlen (${formatMonthDE(ym)})</h3>
+          <div class="report-exec-box">
+            ${buildExecutiveBulletsHtml(ym, stats)}
+          </div>
+
+          ${stats.totalLogged > 0 ? `
+          <table class="report-summary-table">
+            <thead>
+              <tr>
+                <th style="width: 50%;">Symptome, Belastung &amp; Erholung</th>
+                <th style="width: 50%;">Funktionelle Alltagsfolgen (ICF) &amp; Verlauf</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <strong>Dokumentierte Tage:</strong> ${stats.totalLogged} Tage (Stichprobe)<br/>
+                  <strong>Fatigue (&ge; 5/10):</strong> ${stats.fatigueDays} Tage (${stats.fatiguePct} %) &middot; &Oslash; ${stats.avgFatigue}/10<br/>
+                  <strong>Kopfschmerz / Migräne:</strong> ${stats.headacheDays} Tage (${stats.headachePct} %) &middot; &Oslash; ${stats.avgHeadache}/10 (davon ${stats.severeHeadacheDays}x &ge; 7/10)<br/>
+                  <strong>Brain-Fog / Sehstörungen:</strong> ${stats.brainFogDays} T. (&Oslash; ${stats.avgBrainFog}/10) / ${stats.auraDays} T. (&Oslash; ${stats.avgAura}/10)
+                </td>
+                <td>
+                  <strong>Haushalt &ge; 50 % eingeschränkt:</strong> ${stats.householdReducedDays} Tage (${stats.householdReducedPct} %)<br/>
+                  <strong>Haushalt Komplettausfall:</strong> ${stats.householdCompleteDays} Tage (${stats.householdCompletePct} %)<br/>
+                  <strong>Teilhabe / Termine abgesagt:</strong> ${stats.socialCancelledDays} Tage (${stats.socialPct} %)<br/>
+                  <strong>Kognition erheblich / mäßig gestört:</strong> ${stats.cognitiveImpairedDays} Tage (${stats.cognitivePct} %)
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>Ruhebedarf (08–20 Uhr):</strong> &Oslash; ${stats.avgRest} Std./Tag (Spanne: ${stats.restRecordedDays ? `${stats.restMin}–${stats.restMax} Std.` : 'keine Ruhewerte dokumentiert'})<br/>
+                  <strong>Reizabschirmung / Rückzug:</strong> ${stats.shieldingDays} Tage (${stats.shieldingPct} %)<br/>
+                  <strong>Belastungsblöcke &le; 30 Min.:</strong> ${limitedBlockCount} von ${stats.totalLogged} Tagen<br/>
+                  <strong>Akutmedikation:</strong> ${mukShortText}
+                </td>
+                <td>
+                  <strong>Energielevel tagsüber:</strong> &Oslash; ${stats.avgEnergy} / 10<br/>
+                  <strong>Post-Exertional-Crashes (PEM):</strong> ${stats.pemCrashDays} dokumentierte Episoden<br/>
+                  <strong>HIT-6 Beeinträchtigung:</strong> <strong>${hit6.score} / 78 Punkte</strong> (${hit6.gradeLabel.split(' (')[0]})
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h3>2. HIT-6-Fragebogen / ergänzende Orientierung</h3>
+          <div class="report-hit6-box">
+            <strong>${hit6.isConfirmed ? `Manuell erfasster HIT-6-Score: ${hit6.score} Punkte` : `Kein gültiger HIT-6-Score erhoben; heuristischer Orientierungswert: ${hit6.score} Punkte`}</strong> (Skala: 36–78 Punkte) &ndash;
+            <strong>${hit6.gradeLabel}</strong><br/>
+            <span>${hit6.isConfirmed ? hit6.gradeDesc : `Dieser Wert wurde aus Tagesdaten abgeleitet und darf nicht als standardisierter HIT-6 interpretiert werden. ${hit6.gradeDesc}`}</span>
+          </div>
+          ` : ''}
+
+          <div class="page-break-section">
+            <h3>3. Chronologisches Logbuch-Protokoll (${formatMonthDE(ym)}) &ndash; ${isDetailed ? 'Ausführliche Unterzeile' : 'Kompakte Unterzeile'}</h3>
+            <table class="report-log-table">
+              <thead>
+                <tr>
+                  <th>Datum</th>
+                  <th>Max. Block / Einschränkungsgrad</th>
+                  <th>Energie</th>
+                  <th>Ruhe (08–20h)</th>
+                  <th>Akutmedikation &amp; Wirkung</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml}
+              </tbody>
+            </table>
+            <p style="font-size: 0.74rem; color: #64748b; margin-top: 8px;">
+              Dokumentiert mit LimLog V1.4 (Offline-Migräne-, Fatigue- &amp; Belastbarkeits-Logbuch - ICF / HIT-6)
+            </p>
+          </div>
+        `;
+      }
+
+      // ========================================================================
+      // BACKUP, IMPORT, CSV & DEMO-DATEN
+      // ========================================================================
+      function buildJsonBackupPayload(entries = entriesMap, meta = {
+        patientName: document.getElementById('patientNameInput').value.trim(),
+        patientDob: document.getElementById('patientDobInput').value.trim(),
+        hit6ByMonth: hit6ByMonth
+      }) {
+        return { app: 'LimLog', version: '1.4', exportedAt: new Date().toISOString(), meta, entries };
+      }
+
+      function parseBackupPayload(jsonText) {
+        const parsed = JSON.parse(jsonText);
+        const importedEntries = parsed && parsed.entries && typeof parsed.entries === 'object' ? parsed.entries : parsed;
+        if (!importedEntries || typeof importedEntries !== 'object' || Array.isArray(importedEntries)) throw new Error('Ungültiges Dateiformat.');
+        const validKeys = Object.keys(importedEntries).filter((k) => isValidISODate(k) && importedEntries[k] && typeof importedEntries[k] === 'object' && !Array.isArray(importedEntries[k]));
+        if (validKeys.length === 0) throw new Error('Keine gültigen Tages-Einträge in der Datei gefunden.');
+        return { parsed, importedEntries, validKeys };
+      }
+
+      function exportJsonBackup() {
+        const payload = buildJsonBackupPayload();
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `LimLog-Backup-${getTodayISO()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('JSON-Backup (V1.4) erfolgreich heruntergeladen.');
+      }
+
+      function handleJsonImport(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (evt) {
+          try {
+            const importData = parseBackupPayload(evt.target.result);
+            const parsed = importData.parsed;
+            const importedEntries = importData.importedEntries;
+            const validKeys = importData.validKeys;
+
+            openDialog({
+              title: 'JSON-Backup wiederherstellen',
+              message: `Es wurden ${validKeys.length} Tages-Einträge gefunden. Möchten Sie diese mit Ihren bestehenden Daten zusammenführen oder vorhandene Daten vollständig überschreiben?`,
+              buttons: [
+                { label: 'Abbrechen' },
+                {
+                  label: 'Zusammenführen (Empfohlen)',
+                  className: 'btn-primary',
+                  onClick: () => {
+                    const previousEntries = entriesMap;
+                    const previousHit6 = hit6ByMonth;
+                    const mergedEntries = Object.assign({}, entriesMap);
+                    let addedCount = 0;
+                    let conflictCount = 0;
+                    validKeys.forEach((k) => {
+                      if (Object.prototype.hasOwnProperty.call(mergedEntries, k)) { conflictCount++; return; }
+                      mergedEntries[k] = normalizeEntry(importedEntries[k], k);
+                      addedCount++;
+                    });
+                    entriesMap = mergedEntries;
+                    let metaSaved = true;
+                    if (parsed.meta) {
+                      if (parsed.meta.patientName && !document.getElementById('patientNameInput').value) {
+                        document.getElementById('patientNameInput').value = parsed.meta.patientName;
+                      }
+                      if (parsed.meta.patientDob && !document.getElementById('patientDobInput').value) {
+                        document.getElementById('patientDobInput').value = parsed.meta.patientDob;
+                      }
+                      if (parsed.meta.hit6ByMonth && typeof parsed.meta.hit6ByMonth === 'object') {
+                        Object.assign(hit6ByMonth, parsed.meta.hit6ByMonth);
+                      }
+                      metaSaved = saveMetaToStorage();
+                    }
+                    const dataSaved = saveToStorage();
+                    if (!dataSaved) { entriesMap = previousEntries; hit6ByMonth = previousHit6; return; }
+                    refreshAllViews();
+                    showToast(`${addedCount} neue Einträge importiert; ${conflictCount} bestehende Datums-Einträge unverändert gelassen.${parsed.meta && !metaSaved ? ' Metadaten bitte prüfen.' : ''}`);
+                  }
+                },
+                {
+                  label: 'Überschreiben',
+                  className: 'btn-danger',
+                  onClick: () => {
+                    const previousEntries = entriesMap;
+                    const previousHit6 = hit6ByMonth;
+                    entriesMap = {};
+                    validKeys.forEach((k) => {
+                      entriesMap[k] = normalizeEntry(importedEntries[k], k);
+                    });
+                    if (parsed.meta) {
+                      if (parsed.meta.patientName !== undefined) {
+                        document.getElementById('patientNameInput').value = parsed.meta.patientName || '';
+                      }
+                      if (parsed.meta.patientDob !== undefined) {
+                        document.getElementById('patientDobInput').value = parsed.meta.patientDob || '';
+                      }
+                      if (parsed.meta.hit6ByMonth && typeof parsed.meta.hit6ByMonth === 'object') {
+                        hit6ByMonth = Object.assign({}, parsed.meta.hit6ByMonth);
+                      }
+                      saveMetaToStorage();
+                    }
+                    const dataSaved = saveToStorage();
+                    if (!dataSaved) { entriesMap = previousEntries; hit6ByMonth = previousHit6; return; }
+                    refreshAllViews();
+                    showToast(`Datenbestand durch ${validKeys.length} Einträge ersetzt.`);
+                  }
+                }
+              ]
+            });
+          } catch (err) {
+            showToast('Import fehlgeschlagen: ' + err.message, true);
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      function exportCsvFile() {
+        const dates = Object.keys(entriesMap).sort();
+        if (dates.length === 0) {
+          showToast('Keine Daten für CSV-Export vorhanden.', true);
+          return;
+        }
+
+        const symptomHeaders = SYMPTOM_DEFS.map((s) => s.label.replace(/^\d+\.\s*/, '').replace(/[;,]/g, ''));
+        const headers = [
+          'Datum', 'Max_Belastungsblock', 'Einschraenkungsgrad', 'Energie_0_10', 'Ruhebedarf_08_20_Std',
+          'Reizabschirmung', 'PEM_Crash',
+          'Haushalt_Status', 'Haushalt_Bereiche', 'Haushalt_Notiz',
+          'Kognition_Kommunikation', 'Soziale_Teilhabe', 'Teilhabe_Absagegrund',
+          ...symptomHeaders,
+          'Akutmedikation_Eingenommen', 'Akutmedikation_Praeparate', 'Akutmedikation_Gesamtwirkung',
+          'Detailwirkung_Kopfschmerz', 'Detailwirkung_Uebelkeit', 'Detailwirkung_Sehstoerung',
+          'Funktionsmindernde_Nebenwirkungen',
+          'Ausloeser', 'Ausloeser_Notiz', 'Linderung', 'Tagesnotiz'
+        ];
+
+        const csvEscape = (val) => {
+          let text = String(val ?? '');
+          // Excel/LibreOffice may evaluate cells beginning with formula markers.
+          if (/^[\s\u0000-\u001f]*[=+@\-]/.test(text)) text = "'" + text;
+          return `"${text.replace(/"/g, '""')}"`;
+        };
+
+        const csvRows = [headers.join(';')];
+        dates.forEach((d) => {
+          const e = normalizeEntry(entriesMap[d], d);
+          const symVals = SYMPTOM_DEFS.map((s) => e.symptomScores[s.key] || 0);
+          const row = [
+            e.date,
+            csvEscape(e.maxLoadBlock),
+            csvEscape(e.functionalStatus),
+            e.energy,
+            String(e.restHours).replace('.', ','),
+            e.sensoryShielding ? 'Ja' : 'Nein',
+            e.pemCrash ? 'Ja' : 'Nein',
+            csvEscape(e.householdStatus),
+            csvEscape((e.householdAreas || []).join(', ')),
+            csvEscape(e.householdNote),
+            csvEscape(e.cognitiveStatus),
+            csvEscape(e.socialStatus),
+            csvEscape(e.socialReason),
+            ...symVals,
+            e.medTaken ? 'Ja' : 'Nein',
+            csvEscape(e.medTaken ? formatMedicationSummary(e) : ''),
+            csvEscape(e.medOverallEffect),
+            csvEscape(e.medDetailEffects?.headache || ''),
+            csvEscape(e.medDetailEffects?.nausea || ''),
+            csvEscape(e.medDetailEffects?.vision || ''),
+            e.medSideEffects ? 'Ja' : 'Nein',
+            csvEscape((e.triggers || []).join(', ')),
+            csvEscape(e.triggerNote),
+            csvEscape((e.reliefMeasures || []).join(', ')),
+            csvEscape(e.note)
+          ];
+          csvRows.push(row.join(';'));
+        });
+
+        const blob = new Blob(['\uFEFF' + csvRows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `LimLog-Export-${getTodayISO()}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('CSV-Datei für Excel/OnlyOffice heruntergeladen.');
+      }
+
+      function loadDemoData() {
+        openDialog({
+          title: 'Demo-Beispieldaten laden?',
+          message: 'Es werden realistische Beispieltage im aktuellen Monat ergänzt (bestehende Tage an anderen Daten bleiben erhalten).',
+          buttons: [
+            { label: 'Abbrechen' },
+            {
+              label: 'Demo-Daten einfügen',
+              className: 'btn-primary',
+              onClick: () => {
+                const today = new Date();
+                const year = today.getFullYear();
+                const month = String(today.getMonth() + 1).padStart(2, '0');
+                const maxDay = Math.min(today.getDate(), 12);
+
+                const patterns = [
+                  {
+                    maxLoadBlock: '<90 Min. mit Pausen', functionalStatus: 'Mit Pausen machbar',
+                    energy: 5, restHours: 2.0, sensoryShielding: false, pemCrash: false,
+                    householdStatus: 'none', householdAreas: [], cognitiveStatus: 'reliable', socialStatus: 'possible',
+                    scores: { fatigue: 4 },
+                    medTaken: false, triggers: ['Körperlich'], triggerNote: '10:30 Uhr: leichte Aufgaben mit eingeplanten Pausen',
+                    reliefMeasures: ['Liegen/Schlaf'],
+                    note: 'Pausensteuerung gut eingehalten'
+                  },
+                  {
+                    maxLoadBlock: '< 20 Min.', functionalStatus: 'Eingeschränkt',
+                    energy: 3, restHours: 3.5, sensoryShielding: true, pemCrash: false,
+                    householdStatus: 'reduced', householdAreas: ['Haushalt', 'Kochen'], cognitiveStatus: 'impaired',
+                    socialStatus: 'cancelled', socialReason: 'Kopfschmerz/Migräne',
+                    scores: { fatigue: 8, headache: 6, brainFog: 5, aura: 4, sensorySensitivity: 5 },
+                    medTaken: false, triggers: ['Kognitiv/Bildschirm'],
+                    triggerNote: '16:40 Uhr: 20 Min. Bildschirm -> sofort Augenzucken, ab 17:00 Uhr Migräne',
+                    reliefMeasures: ['Reizabschirmung/Dunkelheit', 'Liegen/Schlaf'],
+                    note: 'Haushalt & Kochen zum Ausruhen unterbrochen'
+                  },
+                  {
+                    maxLoadBlock: '< 20 Min.', functionalStatus: 'Komplettausfall / Reizabschirmung',
+                    energy: 1, restHours: 4.5, sensoryShielding: true, pemCrash: true,
+                    householdStatus: 'complete', householdAreas: ['Haushalt', 'Kochen', 'Einkauf'], cognitiveStatus: 'impaired',
+                    socialStatus: 'cancelled', socialReason: 'Erschöpfung/PEM',
+                    scores: { fatigue: 9, headache: 8, brainFog: 7, aura: 7, sensorySensitivity: 6, sleepDisturbance: 8 },
+                    medTaken: true, medNames: ['Novalgin', 'Naproxen', 'Pantoprazol'], medOverallEffect: 'Unvollständig / nicht ausreichend',
+                    medDetailEffects: { headache: 'reduziert', nausea: 'reduziert', vision: 'unverändert' }, medSideEffects: false,
+                    triggers: ['Kognitiv/Bildschirm', 'Schlafproblem'],
+                    triggerNote: 'Folgetag-Crash nach Bildschirm-Trigger vom Vortag',
+                    reliefMeasures: ['Reizabschirmung/Dunkelheit', 'Liegen/Schlaf'],
+                    note: 'Kompletter Rückzug erforderlich'
+                  },
+                  {
+                    maxLoadBlock: '31–60 Min.', functionalStatus: 'Eingeschränkt',
+                    energy: 4, restHours: 3.0, sensoryShielding: false, pemCrash: false,
+                    householdStatus: 'reduced', householdAreas: ['Einkauf'], cognitiveStatus: 'moderate',
+                    socialStatus: 'possible',
+                    scores: { fatigue: 7, brainFog: 3 },
+                    medTaken: false, triggers: ['Sozial/Reize'],
+                    triggerNote: '14:00 Uhr: 45 Min. Gespräch -> danach deutliche Erschöpfung',
+                    reliefMeasures: ['Liegen/Schlaf'],
+                    note: 'Einkauf auf Folgetag verschoben'
+                  }
+                ];
+
+                for (let d = 1; d <= maxDay; d++) {
+                  const iso = `${year}-${month}-${String(d).padStart(2, '0')}`;
+                  const p = patterns[d % patterns.length];
+                  const entry = createDefaultEntry(iso);
+                  entry.maxLoadBlock = p.maxLoadBlock;
+                  entry.functionalStatus = p.functionalStatus;
+                  entry.energy = p.energy;
+                  entry.restHours = p.restHours;
+                  entry.sensoryShielding = p.sensoryShielding;
+                  entry.pemCrash = p.pemCrash;
+                  entry.householdStatus = p.householdStatus;
+                  entry.householdAreas = [...p.householdAreas];
+                  entry.cognitiveStatus = p.cognitiveStatus;
+                  entry.socialStatus = p.socialStatus;
+                  entry.socialReason = p.socialReason || '';
+                  Object.assign(entry.symptomScores, p.scores);
+                  entry.medTaken = p.medTaken;
+                  entry.medNames = p.medNames ? [...p.medNames] : [];
+                  entry.medOverallEffect = p.medOverallEffect || '';
+                  if (p.medDetailEffects) Object.assign(entry.medDetailEffects, p.medDetailEffects);
+                  entry.medSideEffects = Boolean(p.medSideEffects);
+                  entry.triggers = [...p.triggers];
+                  entry.triggerNote = p.triggerNote || '';
+                  entry.reliefMeasures = [...p.reliefMeasures];
+                  entry.note = p.note;
+                  entry.dayStatus = computeAutoSeverityLevel(entry);
+                  entriesMap[iso] = entry;
+                }
+
+                saveToStorage();
+                refreshAllViews();
+                showToast('Demo-Beispieldaten (V1.4) wurden geladen.');
+              }
+            }
+          ]
+        });
+      }
+
+      // ========================================================================
+      // EVENT-LISTENER & INITIALISIERUNG
+      // ========================================================================
+      function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function refreshAllViews() {
+        const currentSelectedDate = document.getElementById('logDate').value || getTodayISO();
+        loadDateIntoForm(currentSelectedDate);
+        renderRecentEntries();
+        renderStatsTab();
+        renderPrintableReport();
+      }
+
+      function deleteEntryByDate(dateVal) {
+        if (!entriesMap[dateVal]) return;
+
+        openDialog({
+          title: 'Eintrag löschen?',
+          message: `Möchten Sie den gesamten Tag ${formatDateDE(dateVal)} unwiderruflich löschen?`,
+          buttons: [
+            { label: 'Abbrechen' },
+            {
+              label: 'Ja, Tag löschen',
+              className: 'btn-danger',
+              onClick: () => {
+                delete entriesMap[dateVal];
+                saveToStorage();
+                refreshAllViews();
+                showToast(`Tag ${formatDateDE(dateVal)} gelöscht.`);
+              }
+            }
+          ]
+        });
+      }
+
+      function bindEvents() {
+        // Tab-Wechsel
+        document.querySelectorAll('.tab-btn').forEach((btn, tabIndex, tabButtons) => {
+          btn.addEventListener('keydown', (event) => {
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+            event.preventDefault();
+            const nextIndex = event.key === 'Home' ? 0 : event.key === 'End' ? tabButtons.length - 1 : (tabIndex + (event.key === 'ArrowRight' ? 1 : tabButtons.length - 1)) % tabButtons.length;
+            tabButtons[nextIndex].focus();
+            tabButtons[nextIndex].click();
+          });
+          btn.addEventListener('click', () => {
+            const targetId = btn.dataset.tab;
+            document.querySelectorAll('.tab-btn').forEach((b) => {
+              b.classList.toggle('active', b === btn);
+              b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+            });
+            document.querySelectorAll('.tab-panel').forEach((panel) => {
+              panel.classList.toggle('active', panel.id === targetId);
+            });
+
+            if (targetId === 'tab-stats') renderStatsTab();
+            if (targetId === 'tab-report') renderPrintableReport();
+          });
+        });
+
+        // Datumswahl & Schnellbuttons
+        document.getElementById('logDate').addEventListener('change', (e) => {
+          if (e.target.value) loadDateIntoForm(e.target.value);
+        });
+
+        document.getElementById('btnToday').addEventListener('click', () => {
+          loadDateIntoForm(getTodayISO());
+        });
+
+        document.getElementById('btnYesterday').addEventListener('click', () => {
+          loadDateIntoForm(getYesterdayISO());
+        });
+
+        // Tagesstatus Buttons (grün / gelb / rot)
+        document.querySelectorAll('#dayStatusGroup .status-choice-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            currentFormState.dayStatus = btn.dataset.status;
+            syncFormUI();
+          });
+        });
+
+        document.getElementById('btnResetDefaults').addEventListener('click', () => {
+          const d = document.getElementById('logDate').value || getTodayISO();
+          if (entriesMap[d]) {
+            openDialog({
+              title: 'Gewählten Tag zurücksetzen?',
+              message: `Der Tag ${formatDateDE(d)} ist bereits gespeichert. Möchten Sie den gespeicherten Eintrag löschen und den Tag vollständig auf die Standardwerte zurücksetzen?`,
+              buttons: [
+                { label: 'Abbrechen' },
+                {
+                  label: 'Ja, Tag zurücksetzen',
+                  className: 'btn-danger',
+                  onClick: () => {
+                    delete entriesMap[d];
+                    saveToStorage();
+                    refreshAllViews();
+                    showToast(`Tag ${formatDateDE(d)} vollständig zurückgesetzt.`);
+                  }
+                }
+              ]
+            });
+          } else {
+            currentFormState = createDefaultEntry(d);
+            syncFormUI();
+            showToast(`Eingaben für ${formatDateDE(d)} zurückgesetzt.`);
+          }
+        });
+
+        // Schritt 1.1: Max. Belastungsblock
+        document.querySelectorAll('#maxBlockGroup .seg-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            markSectionRecorded('function');
+            currentFormState.maxLoadBlock = btn.dataset.value;
+            syncFormUI();
+          });
+        });
+
+        // Schritt 1.2: Einschränkungsgrad & Belastbarkeit
+        document.querySelectorAll('#funcStatusGroup .seg-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            markSectionRecorded('function');
+            currentFormState.functionalStatus = btn.dataset.value;
+            syncFormUI();
+          });
+        });
+
+        // Energie 0-10 Slider + Stepper
+        document.getElementById('energySlider').addEventListener('input', (e) => {
+          markSectionRecorded('function');
+          currentFormState.energy = Number(e.target.value);
+          syncFormUI();
+        });
+        document.getElementById('btnEnergyDown').addEventListener('click', () => {
+          markSectionRecorded('function');
+          currentFormState.energy = Math.max(0, Number(currentFormState.energy) - 1);
+          syncFormUI();
+        });
+        document.getElementById('btnEnergyUp').addEventListener('click', () => {
+          markSectionRecorded('function');
+          currentFormState.energy = Math.min(10, Number(currentFormState.energy) + 1);
+          syncFormUI();
+        });
+
+        // Migräne / Kopfschmerz 0-10 Slider + Stepper
+        document.getElementById('migraineSlider').addEventListener('input', (e) => {
+          markSectionRecorded('symptoms');
+          currentFormState.symptomScores.headache = Number(e.target.value);
+          syncFormUI();
+        });
+        document.getElementById('btnMigraineDown').addEventListener('click', () => {
+          const cur = Number(currentFormState.symptomScores.headache) || 0;
+          markSectionRecorded('symptoms');
+          currentFormState.symptomScores.headache = Math.max(0, cur - 1);
+          syncFormUI();
+        });
+        document.getElementById('btnMigraineUp').addEventListener('click', () => {
+          const cur = Number(currentFormState.symptomScores.headache) || 0;
+          markSectionRecorded('symptoms');
+          currentFormState.symptomScores.headache = Math.min(10, cur + 1);
+          syncFormUI();
+        });
+
+        // Schritt 1.3: Ruhebedarf Slider + Stepper + Reizabschirmung + PEM-Crash
+        document.getElementById('restHoursSlider').addEventListener('input', (e) => {
+          markSectionRecorded('rest');
+          currentFormState.restHours = Number(e.target.value);
+          syncFormUI();
+        });
+        document.getElementById('btnRestDown').addEventListener('click', () => {
+          markSectionRecorded('rest');
+          currentFormState.restHours = Math.max(0, Number(currentFormState.restHours) - 0.5);
+          syncFormUI();
+        });
+        document.getElementById('btnRestUp').addEventListener('click', () => {
+          markSectionRecorded('rest');
+          currentFormState.restHours = Math.min(12, Number(currentFormState.restHours) + 0.5);
+          syncFormUI();
+        });
+        document.getElementById('shieldingToggle').addEventListener('change', (e) => {
+          markSectionRecorded('rest');
+          currentFormState.sensoryShielding = Boolean(e.target.checked);
+          syncFormUI();
+        });
+        document.getElementById('pemCrashToggle').addEventListener('change', (e) => {
+          markSectionRecorded('rest');
+          currentFormState.pemCrash = Boolean(e.target.checked);
+          syncFormUI();
+        });
+
+        // Schritt 2.1: Haushalt
+        document.querySelectorAll('#householdGroup .seg-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            markSectionRecorded('participation');
+            currentFormState.householdStatus = btn.dataset.value;
+            syncFormUI();
+          });
+        });
+
+        document.querySelectorAll('#householdChips .symptom-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            markSectionRecorded('participation');
+            const area = chip.dataset.area;
+            const idx = currentFormState.householdAreas.indexOf(area);
+            if (idx < 0) currentFormState.householdAreas.push(area);
+            // Bereits hinzugefügte Bereiche lassen sich erneut anklicken, um
+            // für diesen Bereich weitere Einschränkungen auszuwählen.
+            selectedHouseholdArea = area;
+            syncFormUI();
+          });
+        });
+
+        document.querySelectorAll('#householdRestrictionChips .symptom-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            if (!selectedHouseholdArea) return;
+            markSectionRecorded('participation');
+            const phrase = `${selectedHouseholdArea}: ${chip.dataset.restriction}`;
+            const existing = (currentFormState.householdNote || '').split(';').map(x => x.trim()).filter(Boolean);
+            if (!existing.includes(phrase)) existing.push(phrase);
+            currentFormState.householdNote = existing.join('; ');
+            syncFormUI();
+          });
+        });
+
+        document.getElementById('householdNote').addEventListener('input', (e) => {
+          currentFormState.householdNote = e.target.value;
+        });
+
+        // Schritt 2.2: Kognitive Funktion
+        document.querySelectorAll('#cognitiveGroup .seg-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            markSectionRecorded('participation');
+            currentFormState.cognitiveStatus = btn.dataset.value;
+            syncFormUI();
+          });
+        });
+
+        // Schritt 2.3: Soziale Teilhabe
+        document.querySelectorAll('#socialGroup .seg-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            markSectionRecorded('participation');
+            currentFormState.socialStatus = btn.dataset.value;
+            if (currentFormState.socialStatus === 'possible') {
+              currentFormState.socialReason = '';
+            }
+            syncFormUI();
+          });
+        });
+
+        document.querySelectorAll('#socialReasonGroup .seg-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            currentFormState.socialReason = btn.dataset.value;
+            syncFormUI();
+          });
+        });
+
+        document.getElementById('btnNoSymptoms').addEventListener('click', () => {
+          markSectionRecorded('symptoms');
+          currentFormState.symptomScores = createEmptySymptomScores();
+          syncFormUI();
+        });
+
+        // Schritt 4.1: Akutmedikation
+        document.querySelectorAll('#medTakenGroup .seg-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            currentFormState.medTaken = btn.dataset.value === 'true';
+            syncFormUI();
+          });
+        });
+
+        document.querySelectorAll('#medNameChips .symptom-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            const med = chip.dataset.med;
+            const idx = currentFormState.medNames.indexOf(med);
+            if (idx >= 0) currentFormState.medNames.splice(idx, 1);
+            else currentFormState.medNames.push(med);
+            syncFormUI();
+          });
+        });
+
+        document.getElementById('medOtherText').addEventListener('input', (e) => {
+          currentFormState.medOtherText = e.target.value;
+        });
+
+        document.querySelectorAll('#medOverallGroup .seg-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            currentFormState.medOverallEffect = btn.dataset.value;
+            syncFormUI();
+          });
+        });
+
+        document.querySelectorAll('.mini-seg[data-effect-key]').forEach((group) => {
+          const key = group.dataset.effectKey;
+          group.querySelectorAll('.seg-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const val = btn.dataset.val;
+              currentFormState.medDetailEffects[key] = currentFormState.medDetailEffects[key] === val ? '' : val;
+              syncFormUI();
+            });
+          });
+        });
+
+        document.querySelectorAll('#medSideEffectsGroup .seg-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            currentFormState.medSideEffects = btn.dataset.value === 'true';
+            syncFormUI();
+          });
+        });
+
+        // Schritt 4.2: Auslöser & Linderung
+        document.querySelectorAll('#triggerChips .symptom-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            const tr = chip.dataset.trigger;
+            if (tr === 'Keine') {
+              currentFormState.triggers = ['Keine'];
+            } else {
+              currentFormState.triggers = currentFormState.triggers.filter((t) => t !== 'Keine');
+              const idx = currentFormState.triggers.indexOf(tr);
+              if (idx >= 0) currentFormState.triggers.splice(idx, 1);
+              else currentFormState.triggers.push(tr);
+              if (currentFormState.triggers.length === 0) currentFormState.triggers = ['Keine'];
+            }
+            syncFormUI();
+          });
+        });
+
+        document.getElementById('triggerNote').addEventListener('input', (e) => {
+          currentFormState.triggerNote = e.target.value;
+        });
+
+        document.querySelectorAll('#reliefChips .symptom-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            const rel = chip.dataset.relief;
+            const idx = currentFormState.reliefMeasures.indexOf(rel);
+            if (idx >= 0) currentFormState.reliefMeasures.splice(idx, 1);
+            else currentFormState.reliefMeasures.push(rel);
+            syncFormUI();
+          });
+        });
+
+        // Formular speichern
+        document.getElementById('dailyLogForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const dateVal = document.getElementById('logDate').value;
+          if (!dateVal) {
+            showToast('Bitte ein gültiges Datum auswählen.', true);
+            return;
+          }
+
+          currentFormState.date = dateVal;
+          currentFormState.householdNote = document.getElementById('householdNote').value.trim();
+          currentFormState.medOtherText = document.getElementById('medOtherText').value.trim();
+          currentFormState.triggerNote = document.getElementById('triggerNote').value.trim();
+          currentFormState.note = document.getElementById('dailyNote').value.trim();
+          currentFormState.updatedAt = new Date().toISOString();
+
+          if (!currentFormState.medTaken) {
+            currentFormState.medNames = [];
+            currentFormState.medOtherText = '';
+            currentFormState.medOverallEffect = '';
+            currentFormState.medDetailEffects = { headache: '', nausea: '', vision: '' };
+            currentFormState.medSideEffects = false;
+          }
+
+          entriesMap[dateVal] = normalizeEntry(JSON.parse(JSON.stringify(currentFormState)), dateVal);
+          if (saveToStorage()) {
+            refreshAllViews();
+            showToast(`✓ Logbuch-Eintrag für ${formatDateDE(dateVal)} gespeichert.`);
+          }
+        });
+
+        // Eintrag löschen
+        document.getElementById('btnDeleteCurrent').addEventListener('click', () => {
+          const dateVal = document.getElementById('logDate').value;
+          deleteEntryByDate(dateVal);
+        });
+
+        // Auswertung Tab Filter & HIT-6 Button
+        document.getElementById('statsMonthPicker').addEventListener('change', renderStatsTab);
+        document.getElementById('btnOpenHit6FromStats').addEventListener('click', () => {
+          const ym = document.getElementById('statsMonthPicker').value || getTodayISO().slice(0, 7);
+          openHit6Modal(ym, () => {
+            renderStatsTab();
+            renderPrintableReport();
+            showToast(`✓ HIT-6 für ${formatMonthDE(ym)} gespeichert.`);
+          });
+        });
+
+        // HIT-6 Modal Buttons
+        document.getElementById('btnHit6Cancel').addEventListener('click', () => {
+          document.getElementById('hit6Modal').classList.remove('open');
+        });
+
+        document.getElementById('btnHit6Confirm').addEventListener('click', () => {
+          const targetYm = hit6ModalTargetMonth || document.getElementById('statsMonthPicker').value || getTodayISO().slice(0, 7);
+          hit6ByMonth[targetYm] = Object.assign({}, hit6TempAnswers);
+          saveMetaToStorage();
+          document.getElementById('hit6Modal').classList.remove('open');
+
+          if (typeof hit6ModalCallback === 'function') {
+            hit6ModalCallback();
+          }
+        });
+
+        // Bericht Tab Filter, Patientendaten & Unterzeilen-Modus
+        document.getElementById('reportMonthPicker').addEventListener('change', renderPrintableReport);
+        document.getElementById('patientNameInput').addEventListener('input', () => {
+          saveMetaToStorage();
+          renderPrintableReport();
+        });
+        document.getElementById('patientDobInput').addEventListener('change', () => {
+          saveMetaToStorage();
+          renderPrintableReport();
+        });
+
+        document.querySelectorAll('.detail-mode-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            reportDetailMode = btn.dataset.detailMode || 'compact';
+            document.querySelectorAll('.detail-mode-btn').forEach((b) => {
+              b.classList.toggle('active', b === btn);
+            });
+            renderPrintableReport();
+          });
+        });
+
+        // PDF / Drucken mit vorgeschaltetem HIT-6 Kurzcheck
+        document.getElementById('btnPrintReport').addEventListener('click', () => {
+          const ym = document.getElementById('reportMonthPicker').value || getTodayISO().slice(0, 7);
+          openHit6Modal(ym, () => {
+            hit6ByMonth[ym] = Object.assign({}, hit6TempAnswers);
+            saveMetaToStorage();
+            renderStatsTab();
+            renderPrintableReport();
+
+            const targetTitle = buildPdfReportTitle(ym);
+            document.title = targetTitle;
+
+            const restoreTitle = () => {
+              document.title = DEFAULT_DOCUMENT_TITLE;
+              window.removeEventListener('afterprint', restoreTitle);
+            };
+            window.addEventListener('afterprint', restoreTitle);
+
+            setTimeout(() => {
+              window.print();
+              setTimeout(restoreTitle, 3000);
+            }, 120);
+          });
+        });
+
+        // Backup & Export Buttons
+        document.getElementById('btnExportJson').addEventListener('click', exportJsonBackup);
+        document.getElementById('btnTriggerImport').addEventListener('click', () => {
+          document.getElementById('jsonFileInput').click();
+        });
+        document.getElementById('jsonFileInput').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          handleJsonImport(file);
+          e.target.value = '';
+        });
+        document.getElementById('btnExportCsv').addEventListener('click', exportCsvFile);
+        document.getElementById('btnLoadDemo').addEventListener('click', loadDemoData);
+      }
+
+
+      function runLimLogSelfTests() {
+        const results = [];
+        const assert = (name, condition) => results.push({ name, passed: Boolean(condition) });
+        const empty = createDefaultEntry('2026-01-01');
+        assert('Neuer Eintrag hat keine als dokumentiert markierten Bereiche', empty.recordedSections.length === 0);
+        const normalized = normalizeEntry({ date: '2026-01-02', symptomScores: { headache: 0 } }, '2026-01-02');
+        assert('Legacy-Nullwerte gelten nicht automatisch als dokumentierte Symptomfreiheit', !isSectionRecorded(normalized, 'symptoms'));
+        const positive = normalizeEntry({ date: '2026-01-03', symptomScores: { headache: 4 } }, '2026-01-03');
+        assert('Positive Legacy-Symptomwerte werden als dokumentiert erkannt', isSectionRecorded(positive, 'symptoms'));
+        const legacyRest = normalizeEntry({ date: '2026-01-05', restHours: 0 }, '2026-01-05');
+        assert('Eindeutige Legacy-Abweichungen bleiben als dokumentierte Werte erhalten', isSectionRecorded(legacyRest, 'rest'));
+        const backupPayload = buildJsonBackupPayload({ '2026-01-04': empty }, { hit6ByMonth: {} });
+        const original = JSON.stringify(backupPayload);
+        const imported = parseBackupPayload(original);
+        const roundTrip = imported.importedEntries;
+        assert('JSON Backup-Export/Import erhält Einträge und Bereichsmarkierungen', Boolean(roundTrip['2026-01-04']) && imported.validKeys.includes('2026-01-04'));
+        assert('Backup trägt die aktuelle Versionskennung', backupPayload.version === '1.4');
+        const savedEntries = entriesMap;
+        entriesMap = {
+          '2026-01-01': normalizeEntry({ date: '2026-01-01', recordedSections: ['symptoms'], symptomScores: { headache: 0, fatigue: 0 } }, '2026-01-01'),
+          '2026-01-02': normalizeEntry({ date: '2026-01-02', recordedSections: [], symptomScores: { headache: 0, fatigue: 0 } }, '2026-01-02')
+        };
+        const sampleStats = calculateMonthStats('2026-01');
+        assert('Statistik erkennt Monatslänge und fehlende Tage', sampleStats.daysInMonth === 31 && sampleStats.daysWithoutEntry === 29);
+        assert('Statistik zählt nur explizit dokumentierte Symptomtage als Nenner', sampleStats.symptomRecordedDays === 1 && sampleStats.headachePct === 0);
+        entriesMap = savedEntries;
+        assert('JSON Backup-Roundtrip erhält Bereichsmarkierungen', Array.isArray(roundTrip['2026-01-04'].recordedSections));
+        try {
+          const previousStored = localStorage.getItem(STORAGE_KEY);
+          const previousMap = entriesMap;
+          const testDate = '2099-12-31';
+          entriesMap = { [testDate]: normalizeEntry({ date: testDate, recordedSections: ['symptoms'], symptomScores: { headache: 0 } }, testDate) };
+          const wrote = saveToStorage();
+          const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+          assert('Speichertest schreibt den Testeintrag in localStorage', wrote && Boolean(stored[testDate]));
+          loadFromStorage();
+          assert('Lesetest lädt den Testeintrag aus localStorage', Boolean(entriesMap[testDate]));
+          entriesMap = previousMap;
+          if (previousStored === null) localStorage.removeItem(STORAGE_KEY); else localStorage.setItem(STORAGE_KEY, previousStored);
+        } catch (storageTestError) {
+          results.push({ name: 'localStorage-Rundlauf', passed: false, error: storageTestError.message });
+        }
+        return results;
+      }
+      window.runLimLogSelfTests = runLimLogSelfTests;
+
+      // App starten
+      window.addEventListener('DOMContentLoaded', () => {
+        const today = getTodayISO();
+        const currentMonth = today.slice(0, 7);
+
+        document.getElementById('logDate').value = today;
+        document.getElementById('statsMonthPicker').value = currentMonth;
+        document.getElementById('reportMonthPicker').value = currentMonth;
+
+        buildSymptomToggleGrid();
+        loadFromStorage();
+        bindEvents();
+        const testResults = runLimLogSelfTests();
+        if (testResults.some((test) => !test.passed)) console.error('LimLog Selbsttests fehlgeschlagen:', testResults.filter((test) => !test.passed));
+        refreshAllViews();
+      });
+    })();
+  </script>
+</body>
+</html>
