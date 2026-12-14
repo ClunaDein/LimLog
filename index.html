@@ -1572,7 +1572,7 @@
               <button type="button" class="seg-btn active-danger" data-value="< 20 Min.">&lt; 20 Min.<span class="sub">Kurzer Belastungsblock</span></button>
               <button type="button" class="seg-btn" data-value="20–30 Min.">20–30 Min.<span class="sub">z. B. leichte Aufgaben</span></button>
               <button type="button" class="seg-btn" data-value="31–60 Min.">31–60 Min.<span class="sub">z. B. Termin / Gespräch</span></button>
-              <button type="button" class="seg-btn" data-value="<90 Min. mit Pausen">&lt;90 Min. mit Pausen<span class="sub">Regelmäßige Pausen nötig</span></button>
+              <button type="button" class="seg-btn" data-value="<90 Min. mit Pausen">bis 90 Min. (nur mit Pausen)<span class="sub">Regelmäßige Pausen nötig</span></button>
               <button type="button" class="seg-btn" data-value="> 90 Min.">&gt; 90 Min.<span class="sub">Länger belastbar</span></button>
             </div>
           </div>
@@ -1907,6 +1907,7 @@
             <label class="field-label" for="dailyNote">
               <span>Allgemeine Tagesnotiz (optional)</span>
             </label>
+            <div class="field-hint" style="margin-bottom:6px;">Nur beobachtbare Fakten (Was? Wie lange? Uhrzeit?) – keine Ursachen- oder Schuldzuweisung. Beispiel: „Kochen nach 10 Min. unterbrochen, 30 Min. gelegen.“</div>
             <textarea id="dailyNote" placeholder="Weitere beobachtbare Fakten (z. B. Pausenbedarf, Erholungsdauer) – bitte ohne Ursachen-Wertung."></textarea>
           </div>
 
@@ -2198,6 +2199,11 @@
         { label: 'Sehr oft', points: 11 },
         { label: 'Immer', points: 13 }
       ];
+
+      // Anzeige-Label (gespeicherter Wert bleibt unverändert, damit Altdaten gültig bleiben)
+      const BLOCK_LABEL = { '<90 Min. mit Pausen': 'bis 90 Min. (nur mit Pausen)' };
+      function blockLabel(v) { return BLOCK_LABEL[v] || v; }
+      function tageText(n) { return n === 1 ? '1 Tag' : n + ' Tage'; }
 
       const MAX_BLOCK_OPTIONS = [
         '< 20 Min.',
@@ -2612,7 +2618,7 @@ const MED_EFFECTS = [
       ];
 
       function defaultMedCatalog() {
-        return ['Novalgin', 'Naproxen', 'Indometacin', 'Pantoprazol'].map((n) => ({ name: n, counts: true, removed: false }));
+        return ['Novalgin', 'Naproxen', 'Indometacin', 'Pantoprazol'].map((n) => ({ name: n, counts: !/^pantoprazol$/i.test(n), removed: false }));
       }
 
       function cleanMedCatalog(raw) {
@@ -2753,7 +2759,7 @@ const MED_EFFECTS = [
             b.innerHTML = `<span class="ico" aria-hidden="true">${o.icon}</span><span>${o.label}</span>`;
             eff.appendChild(b);
           });
-          card.appendChild(eff);
+          if (medCounts(name)) card.appendChild(eff);
           cards.appendChild(card);
         });
         renderMedLight();
@@ -3350,6 +3356,11 @@ const events = eventLog
           hit6ByMonth = cleanHit6Map(meta && meta.hit6ByMonth);
           lastBackupAt = (meta && typeof meta.lastBackupAt === 'string') ? meta.lastBackupAt : null;
           medCatalog = cleanMedCatalog(meta && meta.medCatalog);
+          if (!(meta && meta.catalogRev >= 2)) {
+            // Einmalige Korrektur: Magenschutz (Pantoprazol) ist kein Schmerzmittel
+            medCatalog.forEach((m) => { if (/^pantoprazol$/i.test(m.name)) m.counts = false; });
+            try { saveMetaToStorage(); } catch (e2) { /* ignorieren */ }
+          }
           eventLog = cleanEventLog(meta && meta.eventLog);
         } catch (err) {
           console.error('Fehler beim Lesen der Metadaten:', err);
@@ -3378,6 +3389,7 @@ const events = eventLog
             hit6ByMonth: hit6ByMonth,
             lastBackupAt: lastBackupAt,
             medCatalog: medCatalog,
+            catalogRev: 2,
             eventLog: eventLog
           }));
           return true;
@@ -3895,7 +3907,7 @@ const events = eventLog
                 ${e.pemCrash ? `<span class="mini-tag t-warn">📉 PEM-Crash</span>` : ''}
               </div>
               <div class="entry-badges">
-                ${isFieldRecorded(e, 'block') ? `<span class="mini-tag ${blockClass}">⏱️ Max. Block: ${escapeHtml(e.maxLoadBlock)}</span>` : ''}
+                ${isFieldRecorded(e, 'block') ? `<span class="mini-tag ${blockClass}">⏱️ Max. Block: ${escapeHtml(blockLabel(e.maxLoadBlock))}</span>` : ''}
                 ${isFieldRecorded(e, 'energy') ? `<span class="mini-tag">⚡ Energie: ${e.energy}/10</span>` : ''}
                 ${isFieldRecorded(e, 'rest') ? `<span class="mini-tag">🛋️ Ruhe: ${Number(e.restHours).toFixed(1).replace('.', ',')}h</span>` : ''}
                 ${headVal > 0 ? `<span class="mini-tag ${headVal >= 7 ? 't-danger' : 't-warn'}">🧠 Kopfschmerz: ${headVal}/10</span>` : ''}
@@ -4338,7 +4350,7 @@ const events = eventLog
             { label: '< 20 Min. am Stück', count: stats.blockCounts['< 20 Min.'], cls: 'red' },
             { label: '20–30 Min. am Stück', count: stats.blockCounts['20–30 Min.'], cls: 'amber' },
             { label: '31–60 Min. am Stück', count: stats.blockCounts['31–60 Min.'], cls: 'amber' },
-            { label: '<90 Min. mit Pausen', count: stats.blockCounts['<90 Min. mit Pausen'], cls: 'amber' },
+            { label: 'bis 90 Min. (nur mit Pausen)', count: stats.blockCounts['<90 Min. mit Pausen'], cls: 'amber' },
             { label: '> 90 Min. am Stück', count: stats.blockCounts['> 90 Min.'], cls: 'green' }
           ];
           blockContainer.innerHTML = blockRows.map((r) => {
@@ -4477,38 +4489,7 @@ const events = eventLog
         if (stats.totalLogged === 0) {
           return `<p>Für ${label} liegen keine dokumentierten Einträge vor. Nicht erfasste Zeiträume werden nicht als beschwerdefrei bewertet.</p>`;
         }
-        const bullets = [];
-        if (stats.symptomRecordedDays > 0) {
-          const fat = stats.fatigueRecDays > 0
-            ? `Fatigue ≥5/10 an ${stats.fatigueDays} von ${stats.fatigueRecDays} dokumentierten Tagen (${stats.fatiguePct} %); mittlere Intensität bei Auftreten ${stats.avgFatigue}/10.`
-            : 'Fatigue: nicht dokumentiert.';
-          const head = stats.headacheRecDays > 0
-            ? `Kopfschmerz/Migräne an ${stats.headacheDays} von ${stats.headacheRecDays} dokumentierten Tagen (${stats.headachePct} %).`
-            : 'Kopfschmerz/Migräne: nicht dokumentiert.';
-          bullets.push(`<li><strong>Symptomverlauf:</strong> ${fat} ${head}</li>`);
-        } else {
-          bullets.push('<li><strong>Symptomverlauf:</strong> Für diesen Monat liegen keine ausdrücklich dokumentierten Symptomtage vor.</li>');
-        }
-        const topTriggers = Object.entries(stats.triggerCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${escapeHtml(k)} (${v}x)`);
-        if (stats.blockRecDays > 0) {
-          const sortedBlocks = Object.entries(stats.blockCounts).filter(([, cnt]) => cnt > 0).sort((a, b) => b[1] - a[1]);
-          const mainBlockText = sortedBlocks.length ? `${escapeHtml(sortedBlocks[0][0])} (${sortedBlocks[0][1]} von ${stats.blockRecDays} dokumentierten Tagen)` : 'keine Belastungsblöcke erfasst';
-          bullets.push(`<li><strong>Funktion und Belastbarkeit:</strong> Häufigster maximaler Belastungsblock: ${mainBlockText}. Dokumentierte Auslöser: ${topTriggers.length ? topTriggers.join(', ') : 'keine'}.</li>`);
-        } else {
-          bullets.push(`<li><strong>Funktion und Belastbarkeit:</strong> Keine dokumentierten Belastungsblöcke. Dokumentierte Auslöser: ${topTriggers.length ? topTriggers.join(', ') : 'keine'}.</li>`);
-        }
-        if (stats.restRecordedDays > 0) {
-          bullets.push(`<li><strong>Ruhe und Erholung:</strong> Ø ${stats.avgRest} Stunden Ruhebedarf an ${stats.restRecordedDays} dokumentierten Tagen; ${stats.pemCrashDays} ${stats.pemCrashDays === 1 ? 'dokumentierter PEM-Crash-Tag' : 'dokumentierte PEM-Crash-Tage'} und ${stats.shieldingDays} ${stats.shieldingDays === 1 ? 'Tag' : 'Tage'} mit Reizabschirmung.</li>`);
-        } else {
-          bullets.push('<li><strong>Ruhe und Erholung:</strong> Keine ausdrücklich dokumentierten Ruhe-/PEM-Tage vorhanden.</li>');
-        }
-        const part = [];
-        if (stats.householdRecDays > 0) part.push(`Haushalt ≥50 % eingeschränkt oder ausgefallen an ${stats.householdImpairedDays} von ${stats.householdRecDays} dokumentierten Tagen (${stats.householdPct} %)`);
-        if (stats.socialRecDays > 0) part.push(`Absagen/Abbrüche an ${stats.socialCancelledDays} von ${stats.socialRecDays} dokumentierten Tagen`);
-        bullets.push(part.length
-          ? `<li><strong>Alltag und Teilhabe:</strong> ${part.join('; ')}.</li>`
-          : '<li><strong>Alltag und Teilhabe:</strong> Keine ausdrücklich dokumentierten Teilhabetage vorhanden.</li>');
-        return `<strong>Zusammenfassung (${stats.totalLogged} gespeicherte Tage in ${label}; nicht erfasste Tage werden nicht als symptomfrei gewertet):</strong><ul>${bullets.join('')}</ul>`;
+        return `<p class="report-note" style="margin:0 0 6px;">Basis: ${stats.totalLogged === 1 ? '1 gespeicherter Tag' : stats.totalLogged + ' gespeicherte Tage'} in ${label}. Nicht erfasste Tage werden nicht als symptomfrei gewertet; jede Kennzahl bezieht sich nur auf die Tage, an denen das jeweilige Feld dokumentiert wurde.</p>`;
       }
 
       /**
@@ -4613,11 +4594,11 @@ const events = eventLog
                 bits.push(l.time ? escapeHtml(l.time) + ' Uhr' : 'Uhrzeit k. A.');
                 medDetails.push(bits.join(' · '));
                 const sub = [];
-                if (l.effect) {
+                if (l.effect && l.counts) {
                   const o = MED_EFFECTS.find((x) => x.key === l.effect);
                   sub.push('Wirkung: ' + escapeHtml(o ? o.label : l.effect));
                 }
-                if (!l.counts) sub.push('zählt nicht zur 10/20-Regel');
+                if (!l.counts) sub.push('Begleitmedikation, zählt nicht zur 10/20-Regel');
                 if (sub.length) medDetails.push(`<span style="font-size:0.74rem;color:#334155;">${sub.join(' · ')}</span>`);
               });
               const eff = [];
@@ -4647,7 +4628,7 @@ const events = eventLog
             return `
               <tr class="log-main-row${altClass}">
                 <td style="white-space: nowrap; width: 15%;"><strong>${escapeHtml(formatDateDE(e.date))}</strong></td>
-                <td style="width: 24%;"><strong>${isFieldRecorded(e, 'block') ? escapeHtml(e.maxLoadBlock) : 'nicht dokumentiert'}</strong>${isFieldRecorded(e, 'funcStatus') ? '<br/><span style="font-size:0.73rem;color:#475569;">' + funcShort + '</span>' : ''}</td>
+                <td style="width: 24%;"><strong>${isFieldRecorded(e, 'block') ? escapeHtml(blockLabel(e.maxLoadBlock)) : 'nicht dokumentiert'}</strong>${isFieldRecorded(e, 'funcStatus') ? '<br/><span style="font-size:0.73rem;color:#475569;">' + funcShort + '</span>' : ''}</td>
                 <td style="white-space: nowrap; width: 10%;"><strong>${isFieldRecorded(e, 'sym:fatigue') ? `${e.symptomScores.fatigue}/10` : (isFieldRecorded(e, 'energy') ? `Energie ${e.energy}/10` : 'nicht dokumentiert')}</strong></td>
                 <td style="white-space: nowrap; width: 16%;"><strong>${isFieldRecorded(e, 'rest') ? `${Number(e.restHours).toFixed(1).replace('.', ',')} h` : 'nicht dokumentiert'}</strong>${restExtras.length > 0 ? '<br/><span style="font-size:0.73rem;">' + restExtras.join(' · ') + '</span>' : ''}</td>
                 <td style="width: 35%;">${e.medTaken ? medDetails.join('<br/>') : '<span style="color:#64748b;">Keine</span>'}</td>
@@ -4664,7 +4645,7 @@ const events = eventLog
         return rowsHtml;
       }
 
-      const REPORT_LEGEND_HTML = `Dokumentiert mit LimLog V${APP_VERSION} (Selbstauskunft-Tagebuch, kein ärztlicher Befund). Legende: KS = Kopfschmerz; PEM = Post-Exertional-Crash (Verschlechterung nach Belastung); NW = Nebenwirkung; HIT-6 = Headache Impact Test (Selbstfragebogen zu Kopfschmerz); Zeit-, Pausen- und Streckenangaben sind Selbstschätzungen; „nicht dokumentiert“ bedeutet: nicht erfasst, nicht „keine Beschwerden“.`;
+      const REPORT_LEGEND_HTML = `Dokumentiert mit LimLog V${APP_VERSION} (Selbstauskunft-Tagebuch, kein ärztlicher Befund). Legende: KS = Kopfschmerz; PEM = Post-Exertional-Crash (Verschlechterung nach Belastung); NW = Nebenwirkung; HIT-6 = Headache Impact Test (Selbstfragebogen zu Kopfschmerz); Maximaler Belastungsblock = längste Zeit am Stück, die an dem Tag möglich war; Zeit- und Pausenangaben sind Selbstschätzungen; „nicht dokumentiert“ bedeutet: nicht erfasst, nicht „keine Beschwerden“.`;
 
       function topCountsText(counts, total) {
         const items = Object.entries(counts).sort((a, b) => b[1] - a[1]);
@@ -4783,7 +4764,7 @@ if (stats.events.length > 0) {
           </div>
 
           <h3>1. Zusammenfassung &amp; Gesamtkennzahlen (${escapeHtml(label)})</h3>
-          <div class="report-exec-box">${buildExecutiveBulletsHtml(fromYm, stats, escapeHtml(label))}</div>
+          ${buildExecutiveBulletsHtml(fromYm, stats, escapeHtml(label))}
           ${stats.totalLogged > 0 ? buildSummaryTableHtml(stats, null, 'siehe Monatsverlauf (Zählung je Monatsende)', (stats.blockCounts['< 20 Min.'] || 0) + (stats.blockCounts['20–30 Min.'] || 0)) : ''}
 
           <h3>2. Monatsverlauf</h3>
@@ -4809,6 +4790,11 @@ if (stats.events.length > 0) {
       }
 
       function buildSummaryTableHtml(stats, hit6, mukShortText, limitedBlockCount) {
+        const blockOrder = ['< 20 Min.', '20–30 Min.', '31–60 Min.', '<90 Min. mit Pausen', '> 90 Min.'];
+        const blockText = stats.blockRecDays > 0
+          ? blockOrder.map((b) => `${escapeHtml(blockLabel(b))}: ${stats.blockCounts[b] || 0}`).join(' &middot; ') + ` (von ${stats.blockRecDays} dokumentierten Tagen)`
+          : 'nicht dokumentiert';
+        const trig = Object.entries(stats.triggerCounts).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${escapeHtml(k)} (${v}x)`);
         return `
           <table class="report-summary-table">
             <thead>
@@ -4821,29 +4807,30 @@ if (stats.events.length > 0) {
               <tr>
                 <td>
                   <strong>Dokumentierte Tage:</strong> ${stats.loggedElapsed} von ${stats.elapsedDays} Tagen ${formatMissingRanges(stats.missingDates, stats.elapsedDays > 62)}<br/>
-                  <strong>Fatigue (&ge; 5/10):</strong> ${stats.fatigueDays} Tage (${stats.fatiguePct} %) &middot; &Oslash; ${stats.avgFatigue}/10<br/>
-                  <strong>Kopfschmerz / Migräne:</strong> ${stats.headacheDays} Tage (${stats.headachePct} %) &middot; &Oslash; ${stats.avgHeadache}/10 (davon ${stats.severeHeadacheDays}x &ge; 7/10)<br/>
-                  <strong>Brain-Fog / Sehstörungen:</strong> ${stats.brainFogDays} T. (&Oslash; ${stats.avgBrainFog}/10) / ${stats.auraDays} T. (&Oslash; ${stats.avgAura}/10)
+                  <strong>Fatigue (&ge; 5/10):</strong> ${tageText(stats.fatigueDays)} (${stats.fatiguePct} %) &middot; &Oslash; ${stats.avgFatigue}/10<br/>
+                  <strong>Kopfschmerz / Migräne:</strong> ${tageText(stats.headacheDays)} (${stats.headachePct} %) &middot; &Oslash; ${stats.avgHeadache}/10 (davon ${stats.severeHeadacheDays}x &ge; 7/10)<br/>
+                  <strong>Brain Fog:</strong> ${tageText(stats.brainFogDays)} (&Oslash; ${stats.avgBrainFog}/10) &middot; <strong>Sehstörungen/Aura:</strong> ${tageText(stats.auraDays)} (&Oslash; ${stats.avgAura}/10)
                 </td>
                 <td>
-                  <strong>Haushalt &ge; 50 % eingeschränkt:</strong> ${stats.householdReducedDays} Tage (${stats.householdReducedPct} %)<br/>
-                  <strong>Haushalt Komplettausfall:</strong> ${stats.householdCompleteDays} Tage (${stats.householdCompletePct} %)<br/>
-                  <strong>Teilhabe / Termine abgesagt:</strong> ${stats.socialCancelledDays} Tage (${stats.socialPct} %)<br/>
-                  <strong>Kognition erheblich / mäßig gestört:</strong> ${stats.cognitiveImpairedDays} Tage (${stats.cognitivePct} %)
+                  <strong>Haushalt &ge; 50 % eingeschränkt (inkl. Komplettausfall):</strong> ${stats.householdRecDays > 0 ? `${stats.householdImpairedDays} von ${stats.householdRecDays} dokumentierten Tagen (${stats.householdPct} %), davon Komplettausfall ${stats.householdCompleteDays}` : 'nicht dokumentiert'}<br/>
+                  <strong>Teilhabe / Termine abgesagt:</strong> ${tageText(stats.socialCancelledDays)} (${stats.socialPct} %)<br/>
+                  <strong>Kognition erheblich / mäßig gestört:</strong> ${tageText(stats.cognitiveImpairedDays)} (${stats.cognitivePct} %)
                 </td>
               </tr>
               <tr>
                 <td>
                   <strong>Ruhebedarf (08–20 Uhr):</strong> &Oslash; ${stats.avgRest || 'k. A.'} Std./Tag (Spanne: ${stats.restRecordedDays ? `${stats.restMin}–${stats.restMax} Std.` : 'keine Ruhewerte dokumentiert'})<br/>
-                  <strong>Reizabschirmung / Rückzug:</strong> ${stats.shieldingDays} Tage (${stats.shieldingPct} %)<br/>
-                  <strong>Belastungsblöcke &le; 30 Min.:</strong> ${limitedBlockCount} von ${stats.blockRecDays} dokumentierten Tagen<br/>
+                  <strong>Reizabschirmung / Rückzug:</strong> ${tageText(stats.shieldingDays)} (${stats.shieldingPct} %)<br/>
                   <strong>Akutmedikation:</strong> ${mukShortText}
                 </td>
                 <td>
-                  ${stats.avgEnergy ? '<strong>Energielevel (frühere Einträge):</strong> &Oslash; ' + stats.avgEnergy + ' / 10<br/>' : ''}
                   <strong>Post-Exertional-Crashes (PEM):</strong> ${stats.pemCrashDays} ${stats.pemCrashDays === 1 ? 'dokumentierte Episode' : 'dokumentierte Episoden'}<br/>
                   <strong>HIT-6 Beeinträchtigung:</strong> ${!hit6 ? 'siehe Monatsverlauf' : (hit6.isConfirmed ? `<strong>${hit6.score} / 78 Punkte</strong> (${hit6.gradeLabel.split(' (')[0]}), selbst ausgefüllt` : 'nicht erhoben')}
                 </td>
+              </tr>
+              <tr>
+                <td><strong>Maximaler Belastungsblock je Tag (Verteilung):</strong><br/>${blockText}</td>
+                <td><strong>Dokumentierte Auslöser:</strong> ${trig.length ? trig.join(', ') : 'keine'}</td>
               </tr>
             </tbody>
           </table>
@@ -4881,10 +4868,8 @@ if (stats.events.length > 0) {
             <div><strong>Erstellungsdatum:</strong> ${formatSimpleDateDE(getTodayISO())}</div>
           </div>
 
-          <h3>1. Klinische Zusammenfassung &amp; Monatskennzahlen (${formatMonthDE(ym)})</h3>
-          <div class="report-exec-box">
-            ${buildExecutiveBulletsHtml(ym, stats)}
-          </div>
+          <h3>1. Monatskennzahlen (${formatMonthDE(ym)})</h3>
+          ${buildExecutiveBulletsHtml(ym, stats)}
 
           ${stats.totalLogged > 0 ? `
           ${buildSummaryTableHtml(stats, hit6, mukShortText, limitedBlockCount)}
@@ -5162,7 +5147,7 @@ if (stats.events.length > 0) {
             e.date,
             csvEscape(statusLabel[e.dayStatus] || ''),
             csvEscape((e.recordedFields || []).join(' | ')),
-            rec('block') ? csvEscape(e.maxLoadBlock) : '',
+            rec('block') ? csvEscape(blockLabel(e.maxLoadBlock)) : '',
             rec('funcStatus') ? csvEscape(e.functionalStatus) : '',
             rec('energy') ? e.energy : '',
             rec('rest') ? String(e.restHours).replace('.', ',') : '',
