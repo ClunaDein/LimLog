@@ -1,83 +1,37 @@
-/* ============================================================================
- * LimLog V1.5 Service Worker
- * Offline-Nutzung + kontrollierte Update-Übernahme für /LimLog/
- * ============================================================================ */
-const CACHE_VERSION = 'limlog-pwa-v1.5.0';
-const STATIC_CACHE_NAME = `limlog-static-${CACHE_VERSION}`;
-
-const APP_SHELL_ASSETS = [
-  '/LimLog/',
-  '/LimLog/index.html',
-  '/LimLog/manifest.webmanifest',
-  '/LimLog/sw.js',
-  '/LimLog/icons/icon-192.png',
-  '/LimLog/icons/icon-512.png',
-  '/LimLog/icons/apple-touch-icon.png'
-];
+/* LimLog Service Worker – Version bei jeder Änderung an index.html erhöhen! */
+const VERSION = 'limlog-v1.6.0';
+const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(STATIC_CACHE_NAME).then((cache) => {
-      return cache.addAll(APP_SHELL_ASSETS);
-    })
-  );
-  // Wartet absichtlich auf Nutzerfreigabe über SKIP_WAITING, damit laufende Eingaben nicht unterbrochen werden.
+  event.waitUntil(caches.open(VERSION).then((c) => c.addAll(ASSETS)));
+  // Kein skipWaiting hier: Die App fragt den Nutzer, bevor die neue Version aktiv wird.
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys
-          .filter((key) => key.startsWith('limlog-static-') && key !== STATIC_CACHE_NAME)
-          .map((oldKey) => caches.delete(oldKey))
-      );
-    }).then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('limlog-') && k !== VERSION).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
-  }
+  if (event.data === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-
-  const requestUrl = new URL(event.request.url);
-  if (requestUrl.origin !== self.location.origin) return;
-
-  // Navigationsanfragen (Seitenaufrufe) offline auf /LimLog/index.html zurückführen
-  if (event.request.mode === 'navigate') {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (req.mode === 'navigate') {
+    // Seite offline immer aus dem Cache (Query wie ?selftest=1 ignorieren)
     event.respondWith(
-      fetch(event.request)
-        .then((networkResponse) => {
-          const copy = networkResponse.clone();
-          caches.open(STATIC_CACHE_NAME).then((cache) => cache.put('/LimLog/index.html', copy));
-          return networkResponse;
-        })
-        .catch(async () => {
-          const cachedIndex = await caches.match('/LimLog/index.html');
-          return cachedIndex || caches.match('/LimLog/');
-        })
+      caches.match('./index.html').then((hit) => hit || fetch(req))
     );
     return;
   }
-
-  // Statische Programmdateien & Icons: Cache-First für zuverlässige Offline-Nutzung
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      if (cachedResponse) {
-        return cachedResponse;
-      }
-      return fetch(event.request).then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200 && requestUrl.pathname.startsWith('/LimLog/')) {
-          const copy = networkResponse.clone();
-          caches.open(STATIC_CACHE_NAME).then((cache) => cache.put(event.request, copy));
-        }
-        return networkResponse;
-      });
-    })
+    caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req))
   );
 });
