@@ -1913,8 +1913,8 @@
             <label class="field-label" for="dailyNote">
               <span>Allgemeine Tagesnotiz (optional)</span>
             </label>
-            <div class="field-hint" style="margin-bottom:6px;">Nur beobachtbare Fakten (Was? Wie lange? Uhrzeit?) – keine Ursachen- oder Schuldzuweisung. Beispiel: „Kochen nach 10 Min. unterbrochen, 30 Min. gelegen.“</div>
-            <textarea id="dailyNote" placeholder="Weitere beobachtbare Fakten (z. B. Pausenbedarf, Erholungsdauer) – bitte ohne Ursachen-Wertung."></textarea>
+            <div class="field-hint" style="margin-bottom:6px;">Nur für das, was in den Feldern oben nicht vorkommt: Tagesverlauf mit Uhrzeiten, Erholungsdauer, Schwindel/Gleichgewicht, Schlaf der Nacht, Besonderheiten. Nur beobachtbare Fakten, keine Ursachenzuweisung. Nichts doppelt eintragen – leer lassen ist in Ordnung. Beispiel: „Kopfschmerz 14:00 Uhr 4/10, 17:00 Uhr 7/10, 19:30 Uhr nach Liegen 3/10.“</div>
+            <textarea id="dailyNote" placeholder="Nur Ergänzendes: Tagesverlauf mit Uhrzeiten, Erholungsdauer, Schwindel, Schlaf – ohne Ursachen-Wertung."></textarea>
           </div>
 
           <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px;">
@@ -5414,7 +5414,7 @@ if (stats.events.length > 0) {
         { t: 'Reizabschirmung', w: 'Schritt 1.3 → „Komplette Reizabschirmung“ + Tagesnotiz', ex: ['Von 13:00 bis 16:30 Uhr abgedunkelter Raum, Kopfschmerz 8/10, Licht und Geräusche nicht auszuhalten.'], bad: 'brauchte Ruhe' },
         { t: 'Medikation', w: 'Schritt 4.1 → Präparat, Uhrzeit, Dosis, Wirkung', ex: ['Uhrzeit und Dosis immer eintragen (z. B. 08:15 Uhr, 1 Tablette) und die Wirkung wählen: keine, teilweise, gut.', 'Tagesnotiz ergänzend: Kopfschmerz 7/10 um 08:00 Uhr, nach 2 Std. 4/10.'], bad: 'Tablette genommen' },
         { t: 'Ereignis (Infiltration, Fraktur, Therapie)', w: 'Schritt 4.3 → „Ereignis anlegen“ mit Von/Bis', ex: ['Infiltration einmalig am Tag der Behandlung anlegen; Fraktur mit Beginn und Enddatum (oder „laufend“).'], bad: '' },
-        { t: 'Tagesnotiz (immer)', w: 'Allgemeine Tagesnotiz', ex: ['Was? Wie lange? Wann? Ergebnis: „Kochen nach 10 Min. unterbrochen, 30 Min. gelegen.“'], bad: 'schlechter Tag wegen Wetter' }
+        { t: 'Tagesnotiz: Was noch?', w: 'Allgemeine Tagesnotiz – nur Ergänzendes, nichts doppelt eintragen; leer lassen ist in Ordnung', ex: ['Kopfschmerz 14:00 Uhr 4/10, 17:00 Uhr 7/10, 19:30 Uhr nach Liegen 3/10.', 'Nach Arztbesuch 3 Std. gelegen, danach nur leichte Tätigkeit im Sitzen.', 'Schwindel beim Aufstehen (3x), Treppe nur mit Festhalten am Geländer.', 'Nacht: ca. 5 Std. geschlafen, 3x wach.', 'Gesamter Tag nur in Etappen von höchstens 15 Min. machbar.'], bad: 'schlechter Tag wegen Wetter' }
       ];
 
       function renderHelpTab() {
