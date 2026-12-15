@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="LimLog" />
-  <title>LimLog V1.6 – Medizinisches Migräne- &amp; Belastbarkeits-Logbuch</title>
+  <title>LimLog V1.7 – Medizinisches Migräne- &amp; Belastbarkeits-Logbuch</title>
   <style>
     /* ==========================================================================
        DESIGN-TOKENS & BASIS-STYLES (Dark Mode für augenfreundliche Abendnutzung)
@@ -157,7 +157,7 @@
     /* Tab-Navigation */
     nav.tab-nav {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
       gap: 8px;
       background: var(--bg-surface);
       padding: 6px;
@@ -1462,6 +1462,15 @@
     .hit6-suggest-tag { display: block; font-size: 0.62rem; font-weight: 700; color: #fbbf24; margin-top: 2px; }
     .hit6-open { color: var(--warn-amber); font-weight: 700; font-size: 0.78rem; }
     button, input, select, textarea { font: inherit; }
+    .help-rule { border-left: 3px solid var(--accent-teal); padding: 8px 12px; margin: 4px 0 16px; font-size: 0.9rem; color: var(--text-primary); }
+    .help-item { border-top: 1px solid rgba(148,163,184,0.25); padding: 12px 0; }
+    .help-item h4 { margin: 0 0 2px; font-size: 1rem; color: var(--text-primary); }
+    .help-where { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 8px; }
+    .help-ex { display: block; width: 100%; text-align: left; border: 1px dashed var(--accent-teal); background: transparent; color: var(--text-primary); border-radius: 8px; padding: 9px 11px; margin: 6px 0; cursor: pointer; font-size: 0.9rem; line-height: 1.4; }
+    .help-ex:hover, .help-ex.copied { background: rgba(45,212,191,0.12); }
+    .help-ex .help-copy { display: block; font-size: 0.68rem; color: var(--text-muted); margin-top: 3px; }
+    .help-bad { font-size: 0.82rem; color: var(--text-muted); margin: 4px 0 0; }
+    .help-bad s { color: #f87171; }
 
     @media (max-width: 600px) {
       .tab-btn {
@@ -1484,7 +1493,7 @@
       <div class="brand">
         <div class="brand-logo" aria-hidden="true">LL</div>
         <div class="brand-text">
-          <h1>LimLog <span class="version-badge" id="appVersionBadge">Version 1.6</span></h1>
+          <h1>LimLog <span class="version-badge" id="appVersionBadge">Version 1.7</span></h1>
           <p>Offline-Migräne-, Fatigue- &amp; Belastbarkeits-Logbuch (ICF / HIT-6)</p>
         </div>
       </div>
@@ -1504,6 +1513,9 @@
       </button>
       <button type="button" class="tab-btn" id="tabbtn-report" data-tab="tab-report" role="tab" aria-controls="tab-report" aria-selected="false">
         <span>🖨️</span> <span>Bericht &amp; Backup</span>
+      </button>
+      <button type="button" class="tab-btn" id="tabbtn-help" data-tab="tab-help" role="tab" aria-controls="tab-help" aria-selected="false">
+        <span>✍️</span> <span>Ausfüllhilfe</span>
       </button>
     </nav>
 
@@ -1588,19 +1600,6 @@
               <button type="button" class="seg-btn active-warn" data-value="Eingeschränkt">Eingeschränkt<span class="sub">Deutlich reduzierte Belastbarkeit</span></button>
               <button type="button" class="seg-btn" data-value="Mit Pausen machbar">Mit Pausen machbar<span class="sub">Nur mit Ruhepausen</span></button>
               <button type="button" class="seg-btn" data-value="Kaum Einschränkungen / Leichte Aufgaben ohne Pausen">Kaum Einschränkungen / Leichte Aufgaben ohne Pausen<span class="sub">Stabile Belastbarkeit</span></button>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="field-label" for="migraineSlider">
-              <span>Migräne / Kopfschmerz (0–10)</span>
-              <span class="field-hint">0 = Kein Kopfschmerz · 5 = Mittel · 10 = Sehr stark</span>
-            </label>
-            <div class="slider-row">
-              <button type="button" class="stepper-btn" id="btnMigraineDown" aria-label="Migräne verringern">−</button>
-              <input type="range" id="migraineSlider" min="0" max="10" step="1" value="0" />
-              <button type="button" class="stepper-btn" id="btnMigraineUp" aria-label="Migräne erhöhen">+</button>
-              <div class="slider-value-badge" id="migraineValueDisplay">0 / 10</div>
             </div>
           </div>
 
@@ -1698,17 +1697,20 @@
                 <button type="button" class="symptom-chip" data-area="Haushalt" aria-pressed="false">Haushalt</button>
                 <button type="button" class="symptom-chip" data-area="Kochen" aria-pressed="false">Kochen</button>
                 <button type="button" class="symptom-chip" data-area="Gartenarbeit" aria-pressed="false">Gartenarbeit</button>
-                <button type="button" class="symptom-chip" data-area="Heimwerken" aria-pressed="false">Heimwerken</button>
+                <button type="button" class="symptom-chip" data-area="Heimwerken" aria-pressed="false">Heimwerken/Reparaturen</button>
                 <button type="button" class="symptom-chip" data-area="Einkauf" aria-pressed="false">Einkauf</button>
                 <button type="button" class="symptom-chip" data-area="Körperpflege" aria-pressed="false">Körperpflege</button>
+                <button type="button" class="symptom-chip" data-area="Spaziergang" aria-pressed="false">Spaziergang</button>
               </div>
+              <p class="field-hint" style="margin:-4px 0 10px;">Spaziergang ist eine freie Tätigkeit: Sie wird im Bericht getrennt ausgewiesen und zählt nicht zur Haushaltsquote. Bitte den Grund in der Notiz festhalten.</p>
               <div id="householdRestrictionBox" style="display:none; margin-bottom:12px;">
                 <div class="field-label"><span>2. Einschränkung für den ausgewählten Bereich wählen</span></div>
                 <div class="chip-grid" id="householdRestrictionChips">
                   <button type="button" class="symptom-chip" data-restriction="zum Ausruhen unterbrochen">zum Ausruhen unterbrochen</button>
-                  <button type="button" class="symptom-chip" data-restriction="verschoben">verschoben</button>
+                  <button type="button" class="symptom-chip" data-restriction="nicht begonnen (gesundheitsbedingt)">nicht begonnen (gesundheitsbedingt)</button>
                   <button type="button" class="symptom-chip" data-restriction="abgebrochen">abgebrochen</button>
                   <button type="button" class="symptom-chip" data-restriction="nur mit Hilfe möglich">nur mit Hilfe möglich</button>
+                  <button type="button" class="symptom-chip" data-restriction="von anderer Person übernommen (gesundheitsbedingt)">von anderer Person übernommen</button>
                 </div>
                 <p class="field-hint" id="householdSelectedAreaHint" aria-live="polite"></p>
               </div>
@@ -1860,9 +1862,13 @@
             <div class="chip-grid" id="triggerChips">
               <button type="button" class="symptom-chip active-teal" data-trigger="Keine">Keine</button>
               <button type="button" class="symptom-chip" data-trigger="Körperlich">Körperlich</button>
-              <button type="button" class="symptom-chip" data-trigger="Kognitiv/Bildschirm">Kognitiv/Bildschirm</button>
-              <button type="button" class="symptom-chip" data-trigger="Sozial/Reize">Sozial/Reize</button>
-              <button type="button" class="symptom-chip" data-trigger="Arzt/Behörde">Arzt/Behörde</button>
+              <button type="button" class="symptom-chip" data-trigger="Kognitiv">Kognitiv</button>
+              <button type="button" class="symptom-chip" data-trigger="Bildschirm">Bildschirm</button>
+              <button type="button" class="symptom-chip" data-trigger="Sozial">Sozial</button>
+              <button type="button" class="symptom-chip" data-trigger="Reize">Reize (Licht, Lärm …)</button>
+              <button type="button" class="symptom-chip" data-trigger="Stress">Stress</button>
+              <button type="button" class="symptom-chip" data-trigger="Arzttermin">Arzttermin</button>
+              <button type="button" class="symptom-chip" data-trigger="Behörde">Behörde</button>
               <button type="button" class="symptom-chip" data-trigger="Schlafproblem">Schlafproblem</button>
             </div>
             <div style="margin-top: 8px;">
@@ -2082,6 +2088,24 @@
         <div id="printableReportArea" class="report-preview-box"></div>
       </div>
     </section>
+
+    <!-- ======================================================================
+         TAB 4: AUSFÜLLHILFE
+         ====================================================================== -->
+    <section id="tab-help" class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-help">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">✍️ Ausfüllhilfe: Was gehört wohin?</h2>
+            <p class="card-subtitle">Formulierungsbeispiele für typische Situationen. Beispiele antippen, um sie zu kopieren, und die Angaben an den eigenen Tag anpassen.</p>
+          </div>
+        </div>
+        <div class="help-rule">
+          <strong>Merksatz:</strong> Was war geplant? → Was ist passiert (Uhrzeit, Dauer)? → Welches Symptom, mit Zahl? Nur Beobachtbares, keine Wertung wie „zur Schonung“ oder „war halt zu viel“.
+        </div>
+        <div id="helpList"></div>
+      </div>
+    </section>
   </div>
 
   <!-- Toast Benachrichtigung -->
@@ -2119,7 +2143,7 @@
   <script>
     /**
      * ==========================================================================
-     * LimLog V1.6 – Offline-Migräne-, Fatigue- & Belastbarkeits-Logbuch
+     * LimLog V1.7 – Offline-Migräne-, Fatigue- & Belastbarkeits-Logbuch
      * 100 % Lokal, Vanilla JS, abwärtskompatibel zu V1.0 / V1.1 / V1.2.3
      * ==========================================================================
      */
@@ -2128,7 +2152,7 @@
 
       const STORAGE_KEY = 'limlog_v1_entries';
       const META_KEY = 'limlog_v1_meta';
-      const APP_VERSION = '1.6';
+      const APP_VERSION = '1.7';
 
       // Die 14 definierten Leitsymptome (0 = nicht vorhanden, 1..10 = Schweregrad)
       const SYMPTOM_DEFS = [
@@ -2202,6 +2226,12 @@
 
       // Anzeige-Label (gespeicherter Wert bleibt unverändert, damit Altdaten gültig bleiben)
       const BLOCK_LABEL = { '<90 Min. mit Pausen': 'bis 90 Min. (nur mit Pausen)' };
+      const FREE_ACTIVITY_AREAS = ['Spaziergang'];
+      /** Tag mit Haushaltsangabe, bei dem ausschließlich freie Tätigkeiten betroffen sind. */
+      function householdFreeOnly(e) {
+        return e && e.householdStatus !== 'none' && Array.isArray(e.householdAreas) && e.householdAreas.length > 0
+          && e.householdAreas.every((a) => FREE_ACTIVITY_AREAS.includes(a));
+      }
       function blockLabel(v) { return BLOCK_LABEL[v] || v; }
       function tageText(n) { return n === 1 ? '1 Tag' : n + ' Tage'; }
 
@@ -2562,7 +2592,9 @@
         })).filter((ev) => ev.label);
 
         if (Array.isArray(rawEntry.triggers) && rawEntry.triggers.length > 0) {
-          merged.triggers = strArr(rawEntry.triggers);
+          // Ältere Einträge (bis V1.6) hatten kombinierte Auslöser; sie werden in die getrennten Kategorien aufgeteilt.
+          const TRIGGER_LEGACY = { 'Kognitiv/Bildschirm': ['Kognitiv', 'Bildschirm'], 'Sozial/Reize': ['Sozial', 'Reize'], 'Arzt/Behörde': ['Arzttermin', 'Behörde'] };
+          merged.triggers = Array.from(new Set(strArr(rawEntry.triggers).flatMap((t) => TRIGGER_LEGACY[t] || [t])));
           if (merged.triggers.length === 0) merged.triggers = ['Keine'];
         } else {
           merged.triggers = ['Keine'];
@@ -3469,7 +3501,7 @@ const events = eventLog
         const fat = rec('sym:fatigue') ? (Number(sc.fatigue) || 0) : 0;
         const shield = rec('rest') && e.sensoryShielding;
         const pem = rec('rest') && e.pemCrash;
-        const hh = rec('household') ? e.householdStatus : 'none';
+        const hh = (rec('household') && !householdFreeOnly(e)) ? e.householdStatus : 'none';
         const soc = rec('social') && e.socialStatus === 'cancelled';
         const cog = rec('cognitive') && e.cognitiveStatus !== 'reliable';
         const fs = rec('funcStatus') ? e.functionalStatus : '';
@@ -3577,7 +3609,6 @@ const events = eventLog
               const badge = item.querySelector('.slider-value-badge');
               badge.textContent = v + ' / 10';
               badge.style.color = v >= 7 ? '#f87171' : (v >= 4 ? '#fbbf24' : 'var(--accent-teal)');
-              syncMigraineUI();
               syncDayStatusUI();
             }
           });
@@ -3672,17 +3703,6 @@ const events = eventLog
         }
       }
 
-      function syncMigraineUI() {
-        const recorded = isFieldRecorded(currentFormState, 'sym:headache');
-        const v = Number(currentFormState.symptomScores.headache) || 0;
-        const slider = document.getElementById('migraineSlider');
-        const badge = document.getElementById('migraineValueDisplay');
-        slider.value = v;
-        badge.textContent = recorded ? `${v} / 10` : 'nicht erfasst';
-        badge.style.fontSize = recorded ? '' : '0.78rem';
-        badge.style.color = !recorded ? 'var(--text-muted)' : (v >= 7 ? '#f87171' : (v >= 4 ? '#fbbf24' : (v >= 1 ? 'var(--accent-teal)' : '#34d399')));
-      }
-
       function syncFormUI() {
         const f = currentFormState;
         const rec = (key) => isFieldRecorded(f, key);
@@ -3710,9 +3730,6 @@ const events = eventLog
             else btn.classList.add('active-success');
           }
         });
-
-        // Migräne / Kopfschmerz
-        syncMigraineUI();
 
         // 1.3 Ruhebedarf, Reizabschirmung, PEM
         const restRecorded = rec('rest');
@@ -3912,7 +3929,7 @@ const events = eventLog
                 ${isFieldRecorded(e, 'rest') ? `<span class="mini-tag">🛋️ Ruhe: ${Number(e.restHours).toFixed(1).replace('.', ',')}h</span>` : ''}
                 ${headVal > 0 ? `<span class="mini-tag ${headVal >= 7 ? 't-danger' : 't-warn'}">🧠 Kopfschmerz: ${headVal}/10</span>` : ''}
                 ${fatVal > 0 ? `<span class="mini-tag ${fatVal >= 7 ? 't-danger' : 't-warn'}">🔋 Fatigue: ${fatVal}/10</span>` : ''}
-                ${e.householdStatus === 'complete' ? '<span class="mini-tag t-danger">Haushalt Komplettausfall</span>' : (e.householdStatus === 'reduced' ? '<span class="mini-tag t-warn">Haushalt ≥50% red.</span>' : '')}
+                ${householdFreeOnly(e) ? '<span class="mini-tag">Freie Tätigkeit eingeschränkt</span>' : e.householdStatus === 'complete' ? '<span class="mini-tag t-danger">Haushalt Komplettausfall</span>' : (e.householdStatus === 'reduced' ? '<span class="mini-tag t-warn">Haushalt ≥50% red.</span>' : '')}
                 ${e.socialStatus === 'cancelled' ? '<span class="mini-tag t-warn">Teilhabe abgesagt</span>' : ''}
               </div>
               ${e.triggerNote ? `<div style="font-size: 0.8rem; color: #fcd34d; margin-top: 5px;">Trigger: ${escapeHtml(e.triggerNote)}</div>` : ''}
@@ -3987,7 +4004,7 @@ const events = eventLog
         let fatigueDays = 0, medDays = 0;
         let energySum = 0, energyRecDays = 0, blockRecDays = 0;
         let restSum = 0, restMin = null, restMax = null, shieldingDays = 0, pemCrashDays = 0;
-        let householdRecDays = 0, householdCompleteDays = 0, householdReducedDays = 0;
+        let householdRecDays = 0, householdCompleteDays = 0, householdReducedDays = 0, householdFreeOnlyDays = 0;
         let cognitiveRecDays = 0, cognitiveImpairedDays = 0;
         let socialRecDays = 0, socialCancelledDays = 0;
         const blockCounts = {};
@@ -4029,7 +4046,8 @@ const events = eventLog
           }
           if (rec(e, 'household')) {
             householdRecDays++;
-            if (e.householdStatus === 'complete') householdCompleteDays++;
+            if (householdFreeOnly(e)) householdFreeOnlyDays++;
+            else if (e.householdStatus === 'complete') householdCompleteDays++;
             else if (e.householdStatus === 'reduced') householdReducedDays++;
           }
           if (rec(e, 'cognitive')) {
@@ -4054,7 +4072,7 @@ const events = eventLog
           ym, list, totalLogged, daysInMonth, daysWithoutEntry,
           coveragePct: Math.round((totalLogged / daysInMonth) * 100),
           symptomRecordedDays, functionRecordedDays, restRecordedDays, participationRecordedDays,
-          blockRecDays, energyRecDays, householdRecDays, cognitiveRecDays, socialRecDays,
+          blockRecDays, energyRecDays, householdRecDays, householdFreeOnlyDays, cognitiveRecDays, socialRecDays,
           headacheRecDays: hs.rec, fatigueRecDays: fs.rec,
           headacheDays, headachePct: pct(headacheDays, hs.rec), severeHeadacheDays, maxHeadache,
           avgHeadache: headacheDays > 0 ? (headacheSum / headacheDays).toFixed(1).replace('.', ',') : '0,0',
@@ -4096,7 +4114,7 @@ const events = eventLog
         const val = (e, key) => (isFieldRecorded(e, 'sym:' + key) ? (Number(e.symptomScores[key]) || 0) : 0);
         let q2Days = 0, q3Days = 0, q4Days = 0, q6Days = 0;
         stats.list.forEach((e) => {
-          if ((isFieldRecorded(e, 'household') && e.householdStatus !== 'none') || (isFieldRecorded(e, 'social') && e.socialStatus === 'cancelled')) q2Days++;
+          if ((isFieldRecorded(e, 'household') && e.householdStatus !== 'none' && !householdFreeOnly(e)) || (isFieldRecorded(e, 'social') && e.socialStatus === 'cancelled')) q2Days++;
           if ((e.reliefMeasures || []).includes('Liegen/Schlaf') || (isFieldRecorded(e, 'rest') && Number(e.restHours) >= 3)) q3Days++;
           if (val(e, 'fatigue') >= 7 && val(e, 'headache') >= 1) q4Days++;
           if (val(e, 'brainFog') >= 4 || (isFieldRecorded(e, 'cognitive') && e.cognitiveStatus === 'impaired')) q6Days++;
@@ -4134,7 +4152,7 @@ const events = eventLog
         if (st.totalLogged === 0) {
           return `<div class="hit6-orient"><strong>Orientierung ${escapeHtml(formatMonthDE(ym))}:</strong> Keine Tageseinträge vorhanden – bitte nach bestem Wissen antworten.</div>`;
         }
-        const alltag = st.list.filter((e) => (isFieldRecorded(e, 'household') && e.householdStatus !== 'none') || (isFieldRecorded(e, 'social') && e.socialStatus === 'cancelled')).length;
+        const alltag = st.list.filter((e) => (isFieldRecorded(e, 'household') && e.householdStatus !== 'none' && !householdFreeOnly(e)) || (isFieldRecorded(e, 'social') && e.socialStatus === 'cancelled')).length;
         const lie = st.list.filter((e) => isFieldRecorded(e, 'rest') && Number(e.restHours) >= 3).length;
         const item = (label, value) => `<div class="hit6-orient-item"><strong>${value}</strong>${label}</div>`;
         return `<div class="hit6-orient">
@@ -4503,7 +4521,9 @@ const events = eventLog
 
         const funcParts = [];
         if (!isDetailed) {
-          if (e.householdStatus === 'complete') {
+          if (householdFreeOnly(e)) {
+            funcParts.push('Freie Tätigkeit eingeschränkt (' + e.householdAreas.map(escapeHtml).join(', ') + ')');
+          } else if (e.householdStatus === 'complete') {
             funcParts.push('Haushalt Komplettausfall' + (e.householdAreas?.length ? ` (${e.householdAreas.map(escapeHtml).join(', ')})` : ''));
           } else if (e.householdStatus === 'reduced') {
             funcParts.push('Haushalt ≥50 % red.' + (e.householdAreas?.length ? ` (${e.householdAreas.map(escapeHtml).join(', ')})` : ''));
@@ -4515,7 +4535,8 @@ const events = eventLog
             funcParts.push('Teilhabe abgesagt/abgebrochen' + (e.socialReason ? ` (${escapeHtml(e.socialReason)})` : ''));
           }
         } else {
-          if (e.householdStatus === 'complete') funcParts.push('Haushalt: Komplettausfall');
+          if (householdFreeOnly(e)) funcParts.push('Freie Tätigkeit eingeschränkt (nicht Haushaltsquote)');
+          else if (e.householdStatus === 'complete') funcParts.push('Haushalt: Komplettausfall');
           else if (e.householdStatus === 'reduced') funcParts.push('Haushalt: ≥50 % eingeschränkt');
           if (e.householdAreas && e.householdAreas.length > 0) funcParts.push('Bereiche: ' + e.householdAreas.map(escapeHtml).join(', '));
           if (e.householdNote) funcParts.push('Haushalt-Notiz: ' + escapeHtml(e.householdNote));
@@ -4792,9 +4813,9 @@ if (stats.events.length > 0) {
       function buildSummaryTableHtml(stats, hit6, mukShortText, limitedBlockCount) {
         const blockOrder = ['< 20 Min.', '20–30 Min.', '31–60 Min.', '<90 Min. mit Pausen', '> 90 Min.'];
         const blockText = stats.blockRecDays > 0
-          ? blockOrder.map((b) => `${escapeHtml(blockLabel(b))}: ${stats.blockCounts[b] || 0}`).join(' &middot; ') + ` (von ${stats.blockRecDays} dokumentierten Tagen)`
+          ? blockOrder.map((b) => `${escapeHtml(blockLabel(b))}: ${stats.blockCounts[b] || 0}`).join('<br/>') + `<br/><span class="report-note">(von ${stats.blockRecDays} dokumentierten Tagen)</span>`
           : 'nicht dokumentiert';
-        const trig = Object.entries(stats.triggerCounts).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${escapeHtml(k)} (${v}x)`);
+        const trig = Object.entries(stats.triggerCounts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'de')).map(([k, v]) => `${escapeHtml(k)}: ${v}x`);
         return `
           <table class="report-summary-table">
             <thead>
@@ -4812,7 +4833,7 @@ if (stats.events.length > 0) {
                   <strong>Brain Fog:</strong> ${tageText(stats.brainFogDays)} (&Oslash; ${stats.avgBrainFog}/10) &middot; <strong>Sehstörungen/Aura:</strong> ${tageText(stats.auraDays)} (&Oslash; ${stats.avgAura}/10)
                 </td>
                 <td>
-                  <strong>Haushalt &ge; 50 % eingeschränkt (inkl. Komplettausfall):</strong> ${stats.householdRecDays > 0 ? `${stats.householdImpairedDays} von ${stats.householdRecDays} dokumentierten Tagen (${stats.householdPct} %), davon Komplettausfall ${stats.householdCompleteDays}` : 'nicht dokumentiert'}<br/>
+                  <strong>Haushalt &ge; 50 % eingeschränkt (inkl. Komplettausfall):</strong> ${stats.householdRecDays > 0 ? `${stats.householdImpairedDays} von ${stats.householdRecDays} dokumentierten Tagen (${stats.householdPct} %), davon Komplettausfall ${stats.householdCompleteDays}${stats.householdFreeOnlyDays ? `; zusätzlich ${tageText(stats.householdFreeOnlyDays)} nur mit freier Tätigkeit (Spaziergang), nicht in der Quote` : ''}` : 'nicht dokumentiert'}<br/>
                   <strong>Teilhabe / Termine abgesagt:</strong> ${tageText(stats.socialCancelledDays)} (${stats.socialPct} %)<br/>
                   <strong>Kognition erheblich / mäßig gestört:</strong> ${tageText(stats.cognitiveImpairedDays)} (${stats.cognitivePct} %)
                 </td>
@@ -4830,7 +4851,7 @@ if (stats.events.length > 0) {
               </tr>
               <tr>
                 <td><strong>Maximaler Belastungsblock je Tag (Verteilung):</strong><br/>${blockText}</td>
-                <td><strong>Dokumentierte Auslöser:</strong> ${trig.length ? trig.join(', ') : 'keine'}</td>
+                <td><strong>Dokumentierte Auslöser (Tage):</strong><br/>${trig.length ? trig.join('<br/>') : 'keine'}</td>
               </tr>
             </tbody>
           </table>
@@ -5226,7 +5247,7 @@ if (stats.events.length > 0) {
                     householdStatus: 'reduced', householdAreas: ['Haushalt', 'Kochen'], cognitiveStatus: 'impaired',
                     socialStatus: 'cancelled', socialReason: 'Kopfschmerz/Migräne',
                     scores: { fatigue: 8, headache: 6, brainFog: 5, aura: 4, sensorySensitivity: 5 },
-                    medTaken: false, triggers: ['Kognitiv/Bildschirm'],
+                    medTaken: false, triggers: ['Kognitiv', 'Bildschirm'],
                     triggerNote: '16:40 Uhr: 20 Min. Bildschirm -> sofort Augenzucken, ab 17:00 Uhr Migräne',
                     reliefMeasures: ['Reizabschirmung/Dunkelheit', 'Liegen/Schlaf'],
                     note: 'Haushalt & Kochen zum Ausruhen unterbrochen'
@@ -5239,7 +5260,7 @@ if (stats.events.length > 0) {
                     scores: { fatigue: 9, headache: 8, brainFog: 7, aura: 7, sensorySensitivity: 6, sleepDisturbance: 8 },
                     medTaken: true, medNames: ['Novalgin', 'Naproxen', 'Pantoprazol'], medOverallEffect: 'Unvollständig / nicht ausreichend',
                     medDetailEffects: { headache: 'reduziert', nausea: 'reduziert', vision: 'unverändert' }, medSideEffects: false,
-                    triggers: ['Kognitiv/Bildschirm', 'Schlafproblem'],
+                    triggers: ['Kognitiv', 'Bildschirm', 'Schlafproblem'],
                     triggerNote: 'Folgetag-Crash nach Bildschirm-Trigger vom Vortag',
                     reliefMeasures: ['Reizabschirmung/Dunkelheit', 'Liegen/Schlaf'],
                     note: 'Kompletter Rückzug erforderlich'
@@ -5250,7 +5271,7 @@ if (stats.events.length > 0) {
                     householdStatus: 'reduced', householdAreas: ['Einkauf'], cognitiveStatus: 'moderate',
                     socialStatus: 'possible',
                     scores: { fatigue: 7, brainFog: 3 },
-                    medTaken: false, triggers: ['Sozial/Reize'],
+                    medTaken: false, triggers: ['Sozial', 'Stress'],
                     triggerNote: '14:00 Uhr: 45 Min. Gespräch -> danach deutliche Erschöpfung',
                     reliefMeasures: ['Liegen/Schlaf'],
                     note: 'Einkauf auf Folgetag verschoben'
@@ -5377,6 +5398,49 @@ if (stats.events.length > 0) {
         });
       }
 
+      const HELP_ITEMS = [
+        { t: 'Haushalt: von anderer Person übernommen', w: 'Schritt 2.1 → „von anderer Person übernommen“ + Notiz', ex: ['Von Partnerin übernommen; Fatigue 8/10, Schwindel nach 10 Min.', 'Einkauf von Partnerin erledigt; nach 5 Min. Gehen Herzrasen und Schwindel, Fatigue 7/10.'], bad: 'zur Schonung' },
+        { t: 'Haushalt: nicht begonnen', w: 'Schritt 2.1 → „nicht begonnen (gesundheitsbedingt)“ + Notiz', ex: ['Geplant: Regal montieren. Nicht begonnen, weil Fatigue 8/10 und Konzentration nach dem Aufstehen nicht ausreichend.', 'Geplant: Wäsche aufhängen. Nicht begonnen; Fatigue 7/10, nach dem Aufstehen 30 Min. gelegen, Schwindel beim Stehen.'], bad: 'keine Lust / zu anstrengend' },
+        { t: 'Haushalt: zum Ausruhen unterbrochen', w: 'Schritt 2.1 → „zum Ausruhen unterbrochen“ + Notiz', ex: ['Kochen nach 10 Min. unterbrochen, 30 Min. gelegen; Fatigue 7/10, danach Fortsetzung mit Pause.'], bad: 'Kochen war anstrengend' },
+        { t: 'Haushalt: abgebrochen', w: 'Schritt 2.1 → „abgebrochen“ + Notiz', ex: ['11:15 Uhr: Staubsaugen nach 8 Min. abgebrochen; Kopfschmerz 6/10, Sehstörung links, Rest nicht mehr gemacht.'], bad: 'ging nicht mehr' },
+        { t: 'Haushalt: nur mit Hilfe möglich', w: 'Schritt 2.1 → „nur mit Hilfe möglich“ + Notiz', ex: ['Einkauf nur mit Partnerin möglich: Tasche tragen und Entscheidungen im Laden nicht allein machbar (Konzentration 3/10, Schwindel nach 10 Min.).'], bad: 'Hilfe gebraucht' },
+        { t: 'Spaziergang (freie Tätigkeit)', w: 'Schritt 2.1 → „Spaziergang“ + Notiz. Zählt nicht zur Haushaltsquote.', ex: ['Spaziergang 15 Min. ohne Pause, danach 40 Min. gelegen; Fatigue 6/10.', 'Spaziergang nach 5 Min. abgebrochen wegen Schwindel; Rückweg langsam, 20 Min. Pause.'], bad: 'bisschen Bewegung gemacht' },
+        { t: 'Termin abgesagt oder vorzeitig verlassen', w: 'Schritt 2.3 → „Abgesagt oder vorzeitig abgebrochen“ + Tagesnotiz', ex: ['Verabredung für 15:00 Uhr um 10:00 Uhr abgesagt; Fatigue 8/10, Kopfschmerz 6/10.', 'Familienbesuch nach 30 Min. verlassen (geplant 2 Std.); Reizüberflutung, Rückzug in abgedunkelten Raum.'], bad: 'hatte keine Kraft' },
+        { t: 'Arzttermin oder Behörde', w: 'Schritt 4.2 → „Arzttermin“ bzw. „Behörde“ (getrennt wählen) + Auslöser-Notiz', ex: ['10:00 Uhr Arzttermin, 45 Min. Wartezeit und Gespräch; ab 12:00 Uhr Fatigue 8/10, 2 Std. gelegen.', '09:30 Uhr Behörde, 1 Std. Formulare und Gespräch; danach Konzentration 3/10, Kopfschmerz 6/10.'], bad: 'Termine stressen mich' },
+        { t: 'Bildschirm / Kognitiv', w: 'Schritt 4.2 → „Bildschirm“ und/oder „Kognitiv“ + Auslöser-Notiz', ex: ['16:40 Uhr: 20 Min. Bildschirm → sofort Augenzucken, ab 17:00 Uhr Kopfschmerz 6/10.', '14:00 Uhr: 30 Min. Schriftverkehr (E-Mail, Formular); danach Wortfindung gestört, Pause 45 Min.'], bad: 'zu viel am PC' },
+        { t: 'Sozial, Reize oder Stress', w: 'Schritt 4.2 → „Sozial“, „Reize“ bzw. „Stress“ (getrennt wählen) + Auslöser-Notiz', ex: ['14:00 Uhr: 45 Min. Gespräch → danach deutliche Erschöpfung, 1 Std. Rückzug.', 'Einkauf im vollen Supermarkt (Licht, Lärm): nach 10 Min. Kopfschmerz 5/10, Einkauf beendet.', 'Streit am Telefon, 20 Min.; danach Herzklopfen, Fatigue 7/10, 1 Std. gelegen.'], bad: 'viel Stress gehabt' },
+        { t: 'Belastungsblock: Tätigkeit und Abbruch', w: 'Schritt 1.5 → Tätigkeit, Abbruchgrund + Beobachtungsfeld', ex: ['17:00 Uhr PC-Arbeit nach 20 Min. beendet (Konzentrationseinbruch).', 'Gartenarbeit 25 Min. am Stück, dann 1 Std. Pause im Liegen; Schwindel beim Aufstehen.'], bad: 'ging nicht länger' },
+        { t: 'Folgetag nach Belastung (PEM)', w: 'Schritt 1.3 → „Post-Exertional-Crash“ + Tagesnotiz', ex: ['Folgetag nach Arztbesuch (gestern 2 Std. außer Haus): morgens Fatigue 9/10, bis 14:00 Uhr im Bett, nur 0,5 Std. aktive Zeit.'], bad: 'war kaputt' },
+        { t: 'Reizabschirmung', w: 'Schritt 1.3 → „Komplette Reizabschirmung“ + Tagesnotiz', ex: ['Von 13:00 bis 16:30 Uhr abgedunkelter Raum, Kopfschmerz 8/10, Licht und Geräusche nicht auszuhalten.'], bad: 'brauchte Ruhe' },
+        { t: 'Medikation', w: 'Schritt 4.1 → Präparat, Uhrzeit, Dosis, Wirkung', ex: ['Uhrzeit und Dosis immer eintragen (z. B. 08:15 Uhr, 1 Tablette) und die Wirkung wählen: keine, teilweise, gut.', 'Tagesnotiz ergänzend: Kopfschmerz 7/10 um 08:00 Uhr, nach 2 Std. 4/10.'], bad: 'Tablette genommen' },
+        { t: 'Ereignis (Infiltration, Fraktur, Therapie)', w: 'Schritt 4.3 → „Ereignis anlegen“ mit Von/Bis', ex: ['Infiltration einmalig am Tag der Behandlung anlegen; Fraktur mit Beginn und Enddatum (oder „laufend“).'], bad: '' },
+        { t: 'Tagesnotiz (immer)', w: 'Allgemeine Tagesnotiz', ex: ['Was? Wie lange? Wann? Ergebnis: „Kochen nach 10 Min. unterbrochen, 30 Min. gelegen.“'], bad: 'schlechter Tag wegen Wetter' }
+      ];
+
+      function renderHelpTab() {
+        const host = document.getElementById('helpList');
+        if (!host || host.dataset.ready) return;
+        host.dataset.ready = '1';
+        host.innerHTML = HELP_ITEMS.map((it, i) => `
+          <div class="help-item">
+            <h4>${escapeHtml(it.t)}</h4>
+            <div class="help-where">${escapeHtml(it.w)}</div>
+            ${it.ex.map((x, k) => `<button type="button" class="help-ex" data-h="${i}-${k}">${escapeHtml(x)}<span class="help-copy">Antippen zum Kopieren</span></button>`).join('')}
+            ${it.bad ? `<p class="help-bad">Zu vage: <s>„${escapeHtml(it.bad)}“</s></p>` : ''}
+          </div>`).join('');
+        host.addEventListener('click', (e) => {
+          const btn = e.target.closest('.help-ex');
+          if (!btn) return;
+          const [i, k] = btn.dataset.h.split('-').map(Number);
+          const text = HELP_ITEMS[i].ex[k];
+          const label = btn.querySelector('.help-copy');
+          const done = (msg) => { btn.classList.add('copied'); label.textContent = msg; setTimeout(() => { btn.classList.remove('copied'); label.textContent = 'Antippen zum Kopieren'; }, 1800); };
+          try {
+            navigator.clipboard.writeText(text).then(() => done('Kopiert'), () => done('Kopieren nicht möglich – Text markieren'));
+          } catch (err) { done('Kopieren nicht möglich – Text markieren'); }
+        });
+      }
+
       function bindEvents() {
         // Tab-Wechsel
         document.querySelectorAll('.tab-btn').forEach((btn, tabIndex, tabButtons) => {
@@ -5399,6 +5463,7 @@ if (stats.events.length > 0) {
 
             if (targetId === 'tab-stats') renderStatsTab();
             if (targetId === 'tab-report') renderPrintableReport();
+            if (targetId === 'tab-help') renderHelpTab();
           });
         });
 
@@ -5513,25 +5578,6 @@ if (stats.events.length > 0) {
             currentFormState.functionalStatus = btn.dataset.value;
             syncFormUI();
           });
-        });
-
-        // Migräne / Kopfschmerz 0-10 Slider + Stepper
-        document.getElementById('migraineSlider').addEventListener('input', (e) => {
-          markFieldRecorded('sym:headache');
-          currentFormState.symptomScores.headache = Number(e.target.value);
-          syncFormUI();
-        });
-        document.getElementById('btnMigraineDown').addEventListener('click', () => {
-          const cur = Number(currentFormState.symptomScores.headache) || 0;
-          markFieldRecorded('sym:headache');
-          currentFormState.symptomScores.headache = Math.max(0, cur - 1);
-          syncFormUI();
-        });
-        document.getElementById('btnMigraineUp').addEventListener('click', () => {
-          const cur = Number(currentFormState.symptomScores.headache) || 0;
-          markFieldRecorded('sym:headache');
-          currentFormState.symptomScores.headache = Math.min(10, cur + 1);
-          syncFormUI();
         });
 
         // Schritt 1.3: Ruhebedarf Slider + Stepper + Reizabschirmung + PEM-Crash
@@ -5892,6 +5938,12 @@ if (stats.events.length > 0) {
         assert('Statistik: Nenner je Feld (Kopfschmerz 1, Fatigue 0, Energie 0)', st.headacheRecDays === 1 && st.fatigueRecDays === 0 && st.energyRecDays === 0);
         assert('Statistik: Kopfschmerz 0 % bei 1 dokumentiertem Tag', st.headachePct === 0);
 
+        const legacyTrig = normalizeEntry({ date: '2026-01-20', triggers: ['Kognitiv/Bildschirm', 'Sozial/Reize', 'Arzt/Behörde', 'Körperlich'] }, '2026-01-20');
+        assert('Auslöser: alte kombinierte Werte werden getrennt', ['Kognitiv', 'Bildschirm', 'Sozial', 'Reize', 'Arzttermin', 'Behörde', 'Körperlich'].every((t) => legacyTrig.triggers.includes(t)) && !legacyTrig.triggers.some((t) => t.includes('/')));
+        const newTrig = normalizeEntry({ date: '2026-01-21', triggers: ['Stress', 'Stress'] }, '2026-01-21');
+        assert('Auslöser: Stress ohne Duplikate', newTrig.triggers.length === 1 && newTrig.triggers[0] === 'Stress');
+        assert('Schritt 1: kein Migräne-Slider mehr', !document.getElementById('migraineSlider') && !document.getElementById('btnMigraineUp'));
+
         const full = { q1: 6, q2: 8, q3: 10, q4: 11, q5: 13, q6: 6 };
         assert('HIT-6: vollständige Antworten erkannt', isHit6Complete(full));
         assert('HIT-6: unvollständige Antworten nicht bestätigt', !isHit6Complete({ q1: 6 }));
@@ -5921,7 +5973,10 @@ if (stats.events.length > 0) {
         assert('EMR: Zeit/Pausen werden begrenzt', emr.activeHours === 16 && emr.breakCount === 0);
         assert('EMR: nur gültige Auswahlwerte bleiben', emr.blockActivities.length === 1 && emr.mainCause === '');
         assert('EMR: Ereignisse bereinigt (Typ/Anteil/leere Bezeichnung)', emr.events.length === 1 && emr.events[0].type === 'other' && emr.events[0].share === 'unclear' && emr.events[0].label === 'Fraktur');
-const savedLog = eventLog;
+        const free = normalizeEntry({ date: '2026-03-05', recordedFields: ['household'], householdStatus: 'reduced', householdAreas: ['Spaziergang'] }, '2026-03-05');
+        const ess = normalizeEntry({ date: '2026-03-06', recordedFields: ['household'], householdStatus: 'reduced', householdAreas: ['Spaziergang', 'Kochen'] }, '2026-03-06');
+        assert('Freie Tätigkeiten zählen nicht zur Haushaltsquote', householdFreeOnly(free) && !householdFreeOnly(ess) && calculateStatsCore([free, ess], { ym: '2026-03', daysInMonth: 31, endISO: '2026-03-31' }).householdImpairedDays === 1);
+        const savedLog = eventLog;
         eventLog = cleanEventLog([{ id: 'a1', label: 'Fraktur', type: 'injury', from: '2026-03-01', to: '', share: 'relevant' }, { id: 'a2', label: 'Infiltration', type: 'therapy', from: '2026-03-02', to: '2026-03-02', share: 'low' }]);
         const emr2 = normalizeEntry({ date: '2026-03-02', recordedFields: ['activeTime'], activeHours: 4 }, '2026-03-02');
         const emrStats = calculateEmrStats([emr, emr2], '2026-03-01', '2026-03-31');
