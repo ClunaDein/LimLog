@@ -1,5 +1,5 @@
 /* LimLog Service Worker – Version bei jeder Änderung an index.html erhöhen! */
-const VERSION = 'limlog-v1.7.1';
+const VERSION = 'limlog-v2.0.1';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {

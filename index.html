@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="LimLog" />
-  <title>LimLog V1.7 – Medizinisches Migräne- &amp; Belastbarkeits-Logbuch</title>
+  <title>LimLog V2.0 – Medizinisches Migräne- &amp; Belastbarkeits-Logbuch</title>
   <style>
     /* ==========================================================================
        DESIGN-TOKENS & BASIS-STYLES (Dark Mode für augenfreundliche Abendnutzung)
@@ -1462,6 +1462,25 @@
     .hit6-suggest-tag { display: block; font-size: 0.62rem; font-weight: 700; color: #fbbf24; margin-top: 2px; }
     .hit6-open { color: var(--warn-amber); font-weight: 700; font-size: 0.78rem; }
     button, input, select, textarea { font: inherit; }
+    [hidden] { display: none !important; }
+    #quickNote { width: 100%; resize: vertical; }
+    #tab-log.quick-mode [data-slow] { display: none; }
+    .prev-row { display: flex; gap: 12px; align-items: flex-start; padding: 12px 8px; border-top: 1px solid rgba(148,163,184,0.25); cursor: pointer; min-height: 48px; }
+    .prev-row input { width: 24px; height: 24px; flex: 0 0 auto; margin-top: 2px; }
+    .prev-row span { font-size: 0.95rem; line-height: 1.35; }
+    .prev-row small { display: block; color: var(--text-muted); font-size: 0.72rem; }
+    .day-pill.followup { outline: 2px dashed #f59e0b; outline-offset: -3px; }
+    .mini-tag.t-follow { color: #fbbf24; border-color: rgba(245,158,11,0.6); }
+    .suggest-row { display: flex; gap: 8px; margin: 6px 0 2px; flex-wrap: wrap; }
+    .suggest-row .btn { min-height: 40px; }
+    .sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 1200; display: flex; align-items: flex-end; justify-content: center; }
+    .sheet-backdrop[hidden] { display: none; }
+    .sheet { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 16px 16px 0 0; width: 100%; max-width: 640px; max-height: 78vh; overflow-y: auto; padding: 14px; }
+    .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; position: sticky; top: -14px; background: var(--bg-surface); padding: 4px 0; }
+    .sheet-item { display: block; width: 100%; text-align: left; border: 1px dashed var(--accent-teal); background: transparent; color: var(--text-primary); border-radius: 10px; padding: 12px; margin: 6px 0; font-size: 0.95rem; line-height: 1.4; cursor: pointer; min-height: 48px; }
+    .sheet-item.match { border-style: solid; background: rgba(45,212,191,0.10); }
+    .sheet-item small { display: block; color: var(--text-muted); font-size: 0.7rem; margin-top: 2px; }
+    .late-tag { font-style: italic; }
     .help-rule { border-left: 3px solid var(--accent-teal); padding: 8px 12px; margin: 4px 0 16px; font-size: 0.9rem; color: var(--text-primary); }
     .help-item { border-top: 1px solid rgba(148,163,184,0.25); padding: 12px 0; }
     .help-item h4 { margin: 0 0 2px; font-size: 1rem; color: var(--text-primary); }
@@ -1493,7 +1512,7 @@
       <div class="brand">
         <div class="brand-logo" aria-hidden="true">LL</div>
         <div class="brand-text">
-          <h1>LimLog <span class="version-badge" id="appVersionBadge">Version 1.7</span></h1>
+          <h1>LimLog <span class="version-badge" id="appVersionBadge">Version 2.0</span></h1>
           <p>Offline-Migräne-, Fatigue- &amp; Belastbarkeits-Logbuch (ICF / HIT-6)</p>
         </div>
       </div>
@@ -1539,9 +1558,13 @@
           <input type="date" id="logDate" aria-label="Datum auswählen" />
           <button type="button" class="btn btn-sm" id="btnToday">Heute</button>
           <button type="button" class="btn btn-sm" id="btnYesterday">Gestern</button>
+          <button type="button" class="btn btn-sm" id="btnPrevCheck" title="Felder des letzten Eintrags einzeln bestätigen">🔁 Gestern prüfen</button>
+          <button type="button" class="btn btn-sm" id="btnQuickMode" aria-pressed="false" title="Blendet seltene Felder aus; ausgeblendete Felder bleiben unverändert">⚡ Schnellmodus: aus</button>
           <button type="button" class="btn btn-sm" id="btnCopyPrevDay" title="Werte vom Vortag in dieses Datum übernehmen">📋 Wie Vortag</button>
           <button type="button" class="btn btn-sm" id="btnResetDefaults" title="Formular auf Standardwerte zurücksetzen">↺ Zurücksetzen</button>
         </div>
+
+        <p class="field-hint" id="quickModeNote" hidden style="margin: 8px 0 0;">⚡ Schnellmodus: Aktive Zeit, Tätigkeit/Abbruchgrund, Linderung und Ereignisse sind ausgeblendet. Nicht ausgefüllte Felder bleiben „nicht dokumentiert“; vorhandene Angaben bleiben erhalten.</p>
 
         <div class="month-strip-wrapper">
           <div class="field-label" style="margin-bottom: 6px;">
@@ -1565,6 +1588,24 @@
       </div>
 
       <form id="dailyLogForm" novalidate>
+        <!-- SCHNELLNOTIZ (privat) -->
+        <div class="card" id="quickCard">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">⚡ Kurznotiz für später</h3>
+              <p class="card-subtitle">Nur für Sie: Stichworte am schlechten Tag (Tastatur-Mikrofon geht auch). Erscheint <strong>nicht</strong> im Bericht und nicht in der CSV.</p>
+            </div>
+          </div>
+          <textarea id="quickNote" rows="2" maxlength="2000" placeholder="z. B. Regal nicht, Fatigue 8, Schwindel, 3 Std. gelegen"></textarea>
+          <label class="toggle-card" id="followupCard" for="followupToggle">
+            <div>
+              <strong style="font-size: 0.92rem; display: block;">🚩 Am PC nachtragen</strong>
+              <span class="field-hint">Der Tag wird markiert, bis Sie das Häkchen selbst entfernen.</span>
+            </div>
+            <input type="checkbox" id="followupToggle" />
+          </label>
+        </div>
+
         <!-- SCHRITT 1: FUNKTIONELLE BELASTBARKEIT & ERHOLUNGSBEDARF -->
         <div class="card">
           <div class="card-header">
@@ -1633,7 +1674,7 @@
           </div>
 
           <!-- 1.4 Aktive Zeit & Pausen -->
-          <div class="form-group">
+          <div class="form-group" data-slow>
             <label class="field-label" for="activeHoursSlider">
               <span>1.4 Aktive Zeit tagsüber (ohne Liege-/Ruhezeiten)</span>
               <span class="field-hint">Selbstangabe in Stunden (Schritte von 0,5 h); Schlaf zählt nicht</span>
@@ -1655,14 +1696,14 @@
           </div>
 
           <!-- 1.5 Tätigkeit & Abbruchgrund -->
-          <div class="form-group">
+          <div class="form-group" data-slow>
             <div class="field-label">
               <span>1.5 Belastungsblock: Tätigkeit &amp; Abbruchgrund</span>
               <span class="field-hint">Bitte beobachtbare Fakten statt Wertungen</span>
             </div>
             <div class="field-label"><span>Tätigkeit im Block (Mehrfachauswahl)</span></div>
             <div class="chip-grid" id="activityChips"></div>
-            <div class="field-label" style="margin-top: 12px;"><span>Abbruchgrund (Mehrfachauswahl)</span></div>
+            <div class="field-label" style="margin-top: 12px;"><span>Abbruchgrund (Mehrfachauswahl)</span><span class="field-hint">Ihre häufigsten Angaben stehen vorn</span></div>
             <div class="chip-grid" id="stopReasonChips"></div>
             <input type="text" id="blockNoteInput" maxlength="200" style="width: 100%; margin-top: 10px;" placeholder="Beobachtung, z. B. 17:00 Uhr PC-Arbeit nach 20 Min. beendet (Konzentrationseinbruch)" />
             <div class="field-label" style="margin-top: 12px;"><span>Hauptgrund der heutigen Einschränkung (Selbsteinschätzung)</span></div>
@@ -1876,7 +1917,7 @@
             </div>
           </div>
 
-          <div class="form-group">
+          <div class="form-group" data-slow>
             <div class="field-label">
               <span>Was hat gelindert? (Mehrfachauswahl)</span>
             </div>
@@ -1890,7 +1931,7 @@
           </div>
 
           <!-- 4.3 Begleitende Ereignisse / Therapien (laufend) -->
-          <div class="form-group">
+          <div class="form-group" data-slow>
             <div class="field-label">
               <span>4.3 Begleitende Ereignisse / Therapien</span>
               <span class="field-hint">Einmal mit Zeitraum anlegen – gilt automatisch für alle Tage dazwischen. Wird sofort gespeichert (nicht Teil des Tageseintrags).</span>
@@ -1934,6 +1975,7 @@
           <h3 class="card-title">📋 Zuletzt erfasste Tage</h3>
           <span class="card-subtitle" id="totalEntriesCount">0 Einträge gesamt</span>
         </div>
+        <button type="button" class="btn btn-sm" id="btnOpenFilter" style="display:none; margin-bottom: 10px;" aria-pressed="false"></button>
         <div id="recentEntriesList" class="entry-list"></div>
       </div>
     </section>
@@ -2051,6 +2093,37 @@
         </p>
       </div>
 
+      <!-- Abgleich zwischen Geräten -->
+      <div class="card no-print" id="syncCard">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">🔄 Abgleich zwischen Geräten (OneDrive)</h2>
+            <p class="card-subtitle">Beide Geräte gleichen sich über eine gemeinsame Datei in Ihrem OneDrive ab. Die Daten gehen nur an Ihr eigenes OneDrive, nicht an einen LimLog-Server. Die Datei enthält Gesundheitsdaten unverschlüsselt.</p>
+          </div>
+          <span id="syncBadge" class="version-badge">nie abgeglichen</span>
+        </div>
+        <p class="field-hint" id="syncStatus" style="margin: 0 0 10px;"></p>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+          <button type="button" class="btn btn-primary" id="btnSyncNow" hidden>🔄 Jetzt abgleichen</button>
+          <button type="button" class="btn" id="btnSyncNew" hidden>📄 Neue Sync-Datei anlegen</button>
+          <button type="button" class="btn" id="btnSyncExisting" hidden>📂 Vorhandene Sync-Datei verbinden</button>
+          <button type="button" class="btn btn-primary" id="btnSyncPick" hidden>📂 Sync-Datei wählen &amp; abgleichen</button>
+          <button type="button" class="btn" id="btnSyncShare" hidden>☁️ Ergebnis in OneDrive speichern</button>
+          <button type="button" class="btn" id="btnSyncUndo" hidden>↩️ Letzten Abgleich rückgängig</button>
+          <input type="file" id="syncFileInput" accept=".json,application/json" style="display:none;" />
+        </div>
+        <div id="syncResult" style="margin-top: 10px; font-size: 0.88rem; white-space: pre-line;"></div>
+        <details style="margin-top: 10px;">
+          <summary style="cursor:pointer; font-size:0.85rem;">So funktioniert es / Hinweise</summary>
+          <div class="field-hint" style="margin-top:6px; line-height:1.5;">
+            <strong>PC (Chrome/Edge):</strong> Einmal eine Datei <em>LimLog_Sync.json</em> im OneDrive-Ordner anlegen und verbinden. Danach genügt „Jetzt abgleichen“; die App liest und schreibt die Datei direkt.<br/>
+            <strong>Android:</strong> „Sync-Datei wählen &amp; abgleichen“, die Datei im OneDrive auswählen, dann „Ergebnis in OneDrive speichern“, OneDrive wählen und die alte Datei <em>ersetzen</em>. Ohne diesen zweiten Schritt sieht der PC die Handy-Einträge nicht.<br/>
+            <strong>Regeln:</strong> Je Tag gilt die neuere Speicherung. Wurde derselbe Tag auf beiden Geräten seit dem letzten Abgleich geändert, fragt die App nach. Gelöschte Tage werden mit gelöscht. Medikamenten-Katalog und Ereignisse werden nur ergänzt, Änderungen und Löschungen dort bitte auf beiden Geräten vornehmen. Die Uhrzeiten beider Geräte sollten stimmen.<br/>
+            <strong>Sicherheit:</strong> Vor jedem Abgleich legt die App eine Sicherung des Standes dieses Geräts an („Rückgängig“). OneDrive bewahrt zusätzlich frühere Dateiversionen (Versionsverlauf).
+          </div>
+        </details>
+      </div>
+
       <!-- Datensicherung (JSON / CSV / Demo) -->
       <div class="card no-print">
         <div class="card-header">
@@ -2111,6 +2184,33 @@
   <!-- Toast Benachrichtigung -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+  <!-- Vorschlags-Fenster -->
+  <div id="suggestSheet" class="sheet-backdrop" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div class="sheet-head">
+        <strong id="sheetTitle">Vorschläge</strong>
+        <button type="button" class="btn btn-sm" id="sheetClose">Schließen</button>
+      </div>
+      <p class="field-hint" style="margin:0 0 8px;">Antippen fügt den Text ein. Lücken (___) bitte ausfüllen; „▸ Lücke“ springt zur nächsten.</p>
+      <div id="sheetList"></div>
+    </div>
+  </div>
+
+  <div id="prevSheet" class="sheet-backdrop" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="prevTitle">
+      <div class="sheet-head">
+        <strong id="prevTitle">Letzten Eintrag prüfen</strong>
+        <button type="button" class="btn btn-sm" id="prevClose">Schließen</button>
+      </div>
+      <p class="field-hint" style="margin:0 0 8px;" id="prevHint"></p>
+      <div id="prevList"></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+        <button type="button" class="btn btn-sm" id="prevAll">Alle markieren</button>
+        <button type="button" class="btn btn-primary" id="prevApply">Markierte übernehmen</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Bestätigungs-Modal -->
   <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-box">
@@ -2143,7 +2243,7 @@
   <script>
     /**
      * ==========================================================================
-     * LimLog V1.7 – Offline-Migräne-, Fatigue- & Belastbarkeits-Logbuch
+     * LimLog V2.0 – Offline-Migräne-, Fatigue- & Belastbarkeits-Logbuch
      * 100 % Lokal, Vanilla JS, abwärtskompatibel zu V1.0 / V1.1 / V1.2.3
      * ==========================================================================
      */
@@ -2152,7 +2252,7 @@
 
       const STORAGE_KEY = 'limlog_v1_entries';
       const META_KEY = 'limlog_v1_meta';
-      const APP_VERSION = '1.7';
+      const APP_VERSION = '2.0';
 
       // Die 14 definierten Leitsymptome (0 = nicht vorhanden, 1..10 = Schweregrad)
       const SYMPTOM_DEFS = [
@@ -2256,6 +2356,8 @@
       let entriesMap = {}; // Schlüssel: "YYYY-MM-DD"
       let hit6ByMonth = {}; // Schlüssel: "YYYY-MM" -> { q1: 10, q2: 13, ... }
       let lastBackupAt = null;
+      let lastSyncAt = null; // letzter erfolgreicher Abgleich dieses Geräts (ISO)
+      let deletedDays = {}; // Löschmarken: "YYYY-MM-DD" -> ISO-Zeitpunkt des Löschens
       let medCatalog = defaultMedCatalog();
       let eventLog = []; // Begleitende Ereignisse mit Zeitraum: { id, type, label, from, to, share }
       let reportDetailMode = 'compact'; // 'compact' | 'detailed'
@@ -2273,6 +2375,16 @@
       // ========================================================================
       // HILFSFUNKTIONEN (Datum, Formatierung, Storage)
       // ========================================================================
+      const NOTE_FIELDS = ['householdNote', 'blockNote', 'triggerNote', 'note'];
+      function computeLateNoteAt(prev, next, dateISO, todayISO, nowISO) {
+        const changed = NOTE_FIELDS.some((k) => ((prev && prev[k]) || '') !== (next[k] || ''));
+        if (changed && todayISO > dateISO) return nowISO;
+        return (prev && prev.lateNoteAt) || '';
+      }
+      function hasNoteGaps(e) {
+        return NOTE_FIELDS.some((k) => /_{2,}/.test(e[k] || ''));
+      }
+
       function getTodayISO() {
         const now = new Date();
         const y = now.getFullYear();
@@ -2398,6 +2510,9 @@
           triggerNote: '',
           reliefMeasures: [],
           note: '',
+          quickNote: '', // private Gedächtnisstütze, nicht in Bericht/CSV
+          followup: false, // am PC nachtragen
+          lateNoteAt: '', // ISO-Zeitpunkt, wenn Notizen an einem späteren Kalendertag gespeichert wurden
           // Kompatibilität zu Alt-Versionen
           legacyMedDetails: '',
           legacySymptoms: [],
@@ -2602,6 +2717,9 @@
         merged.triggerNote = cleanStr(rawEntry.triggerNote);
         merged.reliefMeasures = strArr(rawEntry.reliefMeasures);
         merged.note = cleanStr(rawEntry.note);
+        merged.quickNote = cleanStr(rawEntry.quickNote, 2000);
+        merged.followup = rawEntry.followup === true;
+        merged.lateNoteAt = (typeof rawEntry.lateNoteAt === 'string' && !isNaN(new Date(rawEntry.lateNoteAt).getTime())) ? rawEntry.lateNoteAt : '';
 
         if (!isV13 && merged.reliefMeasures.includes('Reizabschirmung/Dunkelheit')) {
           merged.sensoryShielding = true;
@@ -3387,6 +3505,8 @@ const events = eventLog
           if (dobInput) dobInput.value = (meta && typeof meta.patientDob === 'string') ? meta.patientDob : '';
           hit6ByMonth = cleanHit6Map(meta && meta.hit6ByMonth);
           lastBackupAt = (meta && typeof meta.lastBackupAt === 'string') ? meta.lastBackupAt : null;
+          lastSyncAt = (meta && typeof meta.lastSyncAt === 'string') ? meta.lastSyncAt : null;
+          deletedDays = cleanDeletedDays(meta && meta.deletedDays);
           medCatalog = cleanMedCatalog(meta && meta.medCatalog);
           if (!(meta && meta.catalogRev >= 2)) {
             // Einmalige Korrektur: Magenschutz (Pantoprazol) ist kein Schmerzmittel
@@ -3420,6 +3540,8 @@ const events = eventLog
             patientDob: dobVal,
             hit6ByMonth: hit6ByMonth,
             lastBackupAt: lastBackupAt,
+            lastSyncAt: lastSyncAt,
+            deletedDays: deletedDays,
             medCatalog: medCatalog,
             catalogRev: 2,
             eventLog: eventLog
@@ -3836,6 +3958,8 @@ const events = eventLog
           chip.classList.toggle('active-teal', f.reliefMeasures.includes(chip.dataset.relief));
         });
         document.getElementById('dailyNote').value = f.note || '';
+        document.getElementById('quickNote').value = f.quickNote || '';
+        document.getElementById('followupToggle').checked = Boolean(f.followup);
 
         syncEmrUI();
 
@@ -3875,6 +3999,7 @@ const events = eventLog
             if (sev === 'severe') pill.classList.add('logged-severe');
             else if (sev === 'moderate') pill.classList.add('logged-migraine');
             else pill.classList.add('logged');
+            if (entry.followup === true) { pill.classList.add('followup'); pill.title += ' – am PC nachtragen'; }
           }
 
           if (iso === selectedDateStr) {
@@ -3895,8 +4020,14 @@ const events = eventLog
         const listEl = document.getElementById('recentEntriesList');
         const countEl = document.getElementById('totalEntriesCount');
         const allDates = Object.keys(entriesMap).sort((a, b) => b.localeCompare(a));
+        const openDates = allDates.filter((d) => entriesMap[d] && entriesMap[d].followup === true);
+        if (openDates.length === 0) showOnlyOpen = false;
+        const filterBtn = document.getElementById('btnOpenFilter');
+        filterBtn.style.display = openDates.length ? '' : 'none';
+        filterBtn.textContent = showOnlyOpen ? `Alle Tage zeigen` : `🚩 ${openDates.length} ${openDates.length === 1 ? 'Tag wartet' : 'Tage warten'} auf Nachtrag – anzeigen`;
+        filterBtn.setAttribute('aria-pressed', showOnlyOpen ? 'true' : 'false');
 
-        countEl.textContent = `${allDates.length} Einträge gesamt`;
+        countEl.textContent = showOnlyOpen ? `${openDates.length} offen` : `${allDates.length} Einträge gesamt`;
         listEl.innerHTML = '';
 
         if (allDates.length === 0) {
@@ -3904,7 +4035,7 @@ const events = eventLog
           return;
         }
 
-        const recent = allDates.slice(0, 14);
+        const recent = showOnlyOpen ? openDates : allDates.slice(0, 14);
         recent.forEach((dateStr) => {
           const e = normalizeEntry(entriesMap[dateStr], dateStr);
           const item = document.createElement('div');
@@ -3922,6 +4053,7 @@ const events = eventLog
                 ${e.medTaken ? `<span class="mini-tag t-warn">💊 ${escapeHtml(medStr)}</span>` : ''}
                 ${e.sensoryShielding ? `<span class="mini-tag t-danger">🕶️ Reizabschirmung</span>` : ''}
                 ${e.pemCrash ? `<span class="mini-tag t-warn">📉 PEM-Crash</span>` : ''}
+                ${e.followup ? `<span class="mini-tag t-follow">🚩 am PC nachtragen</span>` : ''}
               </div>
               <div class="entry-badges">
                 ${isFieldRecorded(e, 'block') ? `<span class="mini-tag ${blockClass}">⏱️ Max. Block: ${escapeHtml(blockLabel(e.maxLoadBlock))}</span>` : ''}
@@ -3934,6 +4066,7 @@ const events = eventLog
               </div>
               ${e.triggerNote ? `<div style="font-size: 0.8rem; color: #fcd34d; margin-top: 5px;">Trigger: ${escapeHtml(e.triggerNote)}</div>` : ''}
               ${e.note ? `<div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 4px;">„${escapeHtml(e.note)}“</div>` : ''}
+              ${e.quickNote ? `<div style="font-size: 0.8rem; color: #fbbf24; margin-top: 4px;">⚡ Kurznotiz (privat): ${escapeHtml(e.quickNote)}</div>` : ''}
             </div>
             <div class="entry-actions">
               <button type="button" class="btn btn-sm" data-edit-date="${dateStr}">✏️ Bearbeiten</button>
@@ -4557,6 +4690,7 @@ const events = eventLog
           contextParts.push((isDetailed ? 'Linderung: ' : 'Linderung: ') + e.reliefMeasures.map(escapeHtml).join(', '));
         }
         if (e.note) contextParts.push((isDetailed ? 'Notiz: ' : '') + escapeHtml(e.note));
+        if (e.lateNoteAt && NOTE_FIELDS.some((k) => e[k])) contextParts.push(`<span class="late-tag">Notizen nachträglich ergänzt am ${isoToLocalDateDE(e.lateNoteAt)}</span>`);
 
         const emrParts = [];
         if (isFieldRecorded(e, 'activeTime')) emrParts.push(`Aktive Zeit: ${formatH(e.activeHours)} h`);
@@ -4666,7 +4800,7 @@ const events = eventLog
         return rowsHtml;
       }
 
-      const REPORT_LEGEND_HTML = `Dokumentiert mit LimLog V${APP_VERSION} (Selbstauskunft-Tagebuch, kein ärztlicher Befund). Legende: KS = Kopfschmerz; PEM = Post-Exertional-Crash (Verschlechterung nach Belastung); NW = Nebenwirkung; HIT-6 = Headache Impact Test (Selbstfragebogen zu Kopfschmerz); Maximaler Belastungsblock = längste Zeit am Stück, die an dem Tag möglich war; Zeit- und Pausenangaben sind Selbstschätzungen; „nicht dokumentiert“ bedeutet: nicht erfasst, nicht „keine Beschwerden“.`;
+      const REPORT_LEGEND_HTML = `Dokumentiert mit LimLog V${APP_VERSION} (Selbstauskunft-Tagebuch, kein ärztlicher Befund). Legende: KS = Kopfschmerz; PEM = Post-Exertional-Crash (Verschlechterung nach Belastung); NW = Nebenwirkung; HIT-6 = Headache Impact Test (Selbstfragebogen zu Kopfschmerz); Maximaler Belastungsblock = längste Zeit am Stück, die an dem Tag möglich war; Zeit- und Pausenangaben sind Selbstschätzungen; „nicht dokumentiert“ bedeutet: nicht erfasst, nicht „keine Beschwerden“; „nachträglich ergänzt“ bedeutet: Notizen wurden erst an einem späteren Kalendertag gespeichert.`;
 
       function topCountsText(counts, total) {
         const items = Object.entries(counts).sort((a, b) => b[1] - a[1]);
@@ -4936,7 +5070,8 @@ if (stats.events.length > 0) {
         patientDob: document.getElementById('patientDobInput').value.trim(),
         hit6ByMonth: hit6ByMonth,
         medCatalog: medCatalog,
-        eventLog: eventLog
+        eventLog: eventLog,
+        deletedDays: deletedDays
       }) {
         return { app: 'LimLog', version: APP_VERSION, exportedAt: new Date().toISOString(), meta, entries };
       }
@@ -5064,6 +5199,7 @@ if (stats.events.length > 0) {
                       addedCount++;
                     });
                     entriesMap = mergedEntries;
+                    validKeys.forEach((k) => { delete deletedDays[k]; });
                     let metaSaved = true;
                     if (parsed.meta) {
                       if (parsed.meta.patientName && !document.getElementById('patientNameInput').value) {
@@ -5096,10 +5232,14 @@ if (stats.events.length > 0) {
                   onClick: () => {
                     const previousEntries = entriesMap;
                     const previousHit6 = Object.assign({}, hit6ByMonth);
+                    const droppedKeys = Object.keys(entriesMap).filter((k) => !validKeys.includes(k));
                     entriesMap = {};
                     validKeys.forEach((k) => {
                       entriesMap[k] = normalizeEntry(importedEntries[k], k);
+                      delete deletedDays[k];
                     });
+                    droppedKeys.forEach((k) => { deletedDays[k] = new Date().toISOString(); });
+                    saveMetaToStorage();
                     if (parsed.meta) {
                       if (parsed.meta.patientName !== undefined) {
                         document.getElementById('patientNameInput').value = parsed.meta.patientName || '';
@@ -5148,7 +5288,7 @@ if (stats.events.length > 0) {
           'Akutmedikation_Eingenommen', 'Akutmedikation_Praeparate', 'Akutmedikation_Wirkung_je_Praeparat', 'Akutmedikation_zaehlt_10_20',
           'Detailwirkung_Kopfschmerz', 'Detailwirkung_Uebelkeit', 'Detailwirkung_Sehstoerung',
           'Funktionsmindernde_Nebenwirkungen',
-          'Ausloeser', 'Ausloeser_Notiz', 'Linderung', 'Tagesnotiz'
+          'Ausloeser', 'Ausloeser_Notiz', 'Linderung', 'Tagesnotiz', 'Notizen_nachtraeglich_am'
         ];
 
         const csvEscape = (val) => {
@@ -5199,7 +5339,8 @@ if (stats.events.length > 0) {
             csvEscape((e.triggers || []).join(', ')),
             csvEscape(e.triggerNote),
             csvEscape((e.reliefMeasures || []).join(', ')),
-            csvEscape(e.note)
+            csvEscape(e.note),
+            csvEscape(e.lateNoteAt ? isoToLocalDateDE(e.lateNoteAt) : '')
           ];
           csvRows.push(row.join(';'));
         });
@@ -5358,6 +5499,7 @@ if (stats.events.length > 0) {
 
       function refreshAllViews(forceForm = true) {
         migrateLegacyEvents();
+        sortChipsByFrequency();
         const currentSelectedDate = document.getElementById('logDate').value || getTodayISO();
         if (forceForm || !isFormDirty()) {
           loadDateIntoForm(currentSelectedDate);
@@ -5384,12 +5526,16 @@ if (stats.events.length > 0) {
               className: 'btn-danger',
               onClick: () => {
                 const backup = entriesMap[dateVal];
+                const prevTomb = deletedDays[dateVal];
                 delete entriesMap[dateVal];
+                deletedDays[dateVal] = new Date().toISOString();
                 if (!saveToStorage()) {
                   entriesMap[dateVal] = backup;
+                  if (prevTomb) deletedDays[dateVal] = prevTomb; else delete deletedDays[dateVal];
                   showToast('Löschen fehlgeschlagen – der Eintrag bleibt erhalten.', true);
                   return;
                 }
+                saveMetaToStorage();
                 refreshAllViews(dateVal === currentFormState.date);
                 showToast(`Tag ${formatDateDE(dateVal)} gelöscht.`);
               }
@@ -5399,6 +5545,7 @@ if (stats.events.length > 0) {
       }
 
       const HELP_ITEMS = [
+        { t: 'Schlechter Tag: Schnellablauf', w: 'Am Handy kurz, am PC in Ruhe', ex: ['1. „Kurznotiz für später“: Stichworte oder Spracheingabe (nicht im Bericht).', '2. Nur die nötigsten Auswahlfelder antippen; „💡 Vorschläge“ neben den Notizfeldern fügt Vorlagen ein.', '3. 🚩 „Am PC nachtragen“ ist gesetzt. Am PC „Tage warten auf Nachtrag“ öffnen, Text ausformulieren, Häkchen entfernen.', 'Hinweis: Notizen, die erst an einem späteren Kalendertag gespeichert werden, trägt der Bericht als „nachträglich ergänzt am …“ aus.'], bad: '' },
         { t: 'Haushalt: von anderer Person übernommen', w: 'Schritt 2.1 → „von anderer Person übernommen“ + Notiz', ex: ['Von Partnerin übernommen; Fatigue 8/10, Schwindel nach 10 Min.', 'Einkauf von Partnerin erledigt; nach 5 Min. Gehen Herzrasen und Schwindel, Fatigue 7/10.'], bad: 'zur Schonung' },
         { t: 'Haushalt: nicht begonnen', w: 'Schritt 2.1 → „nicht begonnen (gesundheitsbedingt)“ + Notiz', ex: ['Geplant: Regal montieren. Nicht begonnen, weil Fatigue 8/10 und Konzentration nach dem Aufstehen nicht ausreichend.', 'Geplant: Wäsche aufhängen. Nicht begonnen; Fatigue 7/10, nach dem Aufstehen 30 Min. gelegen, Schwindel beim Stehen.'], bad: 'keine Lust / zu anstrengend' },
         { t: 'Haushalt: zum Ausruhen unterbrochen', w: 'Schritt 2.1 → „zum Ausruhen unterbrochen“ + Notiz', ex: ['Kochen nach 10 Min. unterbrochen, 30 Min. gelegen; Fatigue 7/10, danach Fortsetzung mit Pause.'], bad: 'Kochen war anstrengend' },
@@ -5440,6 +5587,563 @@ if (stats.events.length > 0) {
           } catch (err) { done('Kopieren nicht möglich – Text markieren'); }
         });
       }
+
+      // ---------- V1.9: Häufigkeits-Sortierung, Schnellmodus, Gestern prüfen ----------
+      function rankByFrequency(list, entries, key, todayISO, days) {
+        const counts = {};
+        Object.keys(entries).forEach((d) => {
+          if (d > todayISO || daysBetweenISO(d, todayISO) > days) return;
+          const arr = entries[d] && entries[d][key];
+          if (Array.isArray(arr)) arr.forEach((v) => { counts[v] = (counts[v] || 0) + 1; });
+        });
+        return list.map((v, i) => ({ v, i, c: counts[v] || 0 })).sort((a, b) => b.c - a.c || a.i - b.i).map((x) => x.v);
+      }
+
+      function sortChipsByFrequency() {
+        const today = getTodayISO();
+        [['activityChips', EMR_OPTIONS.activity, 'blockActivities'], ['stopReasonChips', EMR_OPTIONS.stopReason, 'stopReasons']].forEach(([id, list, key]) => {
+          const box = document.getElementById(id);
+          if (!box) return;
+          const order = rankByFrequency(list, entriesMap, key, today, 90);
+          order.forEach((v) => {
+            const chip = Array.from(box.children).find((c) => c.dataset.val === v);
+            if (chip) box.appendChild(chip);
+          });
+        });
+      }
+
+      const QUICK_KEY = 'limlog_v1_ui';
+      function setQuickMode(on, persist) {
+        document.getElementById('tab-log').classList.toggle('quick-mode', on);
+        const btn = document.getElementById('btnQuickMode');
+        btn.textContent = on ? '⚡ Schnellmodus: an' : '⚡ Schnellmodus: aus';
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        document.getElementById('quickModeNote').hidden = !on;
+        if (persist) { try { localStorage.setItem(QUICK_KEY, JSON.stringify({ quick: on })); } catch (err) { /* ignore */ } }
+      }
+      function initQuickMode() {
+        let on = false;
+        try { on = Boolean((JSON.parse(localStorage.getItem(QUICK_KEY) || '{}') || {}).quick); } catch (err) { on = false; }
+        setQuickMode(on, false);
+        document.getElementById('btnQuickMode').addEventListener('click', () => setQuickMode(!document.getElementById('tab-log').classList.contains('quick-mode'), true));
+      }
+
+      const HOUSEHOLD_STATUS_LABEL = { none: 'keine wesentliche Einschränkung', reduced: '≥ 50 % eingeschränkt', complete: 'Komplettausfall' };
+      const COGNITIVE_LABEL = { reliable: '1 = möglich', moderate: '2 = eingeschränkt', impaired: '3 = erheblich eingeschränkt' };
+      /** Felder des früheren Eintrags, die der Nutzer einzeln bestätigen kann (bereits dokumentierte Felder des aktuellen Tags fehlen). */
+      function buildPrevRows(prev, cur) {
+        const rows = [];
+        const has = (k) => isFieldRecorded(prev, k) && !isFieldRecorded(cur, k);
+        const add = (key, label, value, apply) => rows.push({ key, label, value, apply });
+        if (has('block')) add('block', 'Max. Belastungsblock', blockLabel(prev.maxLoadBlock), (st) => { st.maxLoadBlock = prev.maxLoadBlock; });
+        if (has('funcStatus')) add('funcStatus', 'Einschränkungsgrad', prev.functionalStatus, (st) => { st.functionalStatus = prev.functionalStatus; });
+        if (has('rest')) add('rest', 'Ruhe-/Liegebedarf', `${formatH(prev.restHours)} h`, (st) => { st.restHours = prev.restHours; });
+        if (has('activeTime')) add('activeTime', 'Aktive Zeit', `${formatH(prev.activeHours)} h`, (st) => { st.activeHours = prev.activeHours; });
+        if (has('breaks')) add('breaks', 'Pausen', `${prev.breakCount}${prev.breakMinutes > 0 ? ' (gesamt ' + prev.breakMinutes + ' Min.)' : ''}`, (st) => { st.breakCount = prev.breakCount; st.breakMinutes = prev.breakMinutes; });
+        if (has('household')) add('household', 'Haushalt', `${HOUSEHOLD_STATUS_LABEL[prev.householdStatus] || prev.householdStatus}${prev.householdAreas.length ? ' (' + prev.householdAreas.join(', ') + ')' : ''}`, (st) => { st.householdStatus = prev.householdStatus; st.householdAreas = prev.householdAreas.slice(); });
+        if (has('cognitive')) add('cognitive', 'Kognition/Kommunikation', COGNITIVE_LABEL[prev.cognitiveStatus] || prev.cognitiveStatus, (st) => { st.cognitiveStatus = prev.cognitiveStatus; });
+        if (has('social')) add('social', 'Soziale Teilhabe', prev.socialStatus === 'cancelled' ? `abgesagt/abgebrochen${prev.socialReason ? ' (' + prev.socialReason + ')' : ''}` : 'wie geplant möglich / nichts geplant', (st) => { st.socialStatus = prev.socialStatus; st.socialReason = prev.socialReason; });
+        if (has('activity')) add('activity', 'Tätigkeit im Block', prev.blockActivities.join(', ') || '–', (st) => { st.blockActivities = prev.blockActivities.slice(); });
+        if (has('stopReason')) add('stopReason', 'Abbruchgrund', prev.stopReasons.join(', ') || '–', (st) => { st.stopReasons = prev.stopReasons.slice(); });
+        if (has('mainCause')) add('mainCause', 'Hauptgrund der Einschränkung', prev.mainCause || '–', (st) => { st.mainCause = prev.mainCause; });
+        SYMPTOM_DEFS.forEach((sd) => {
+          const k = 'sym:' + sd.key;
+          if (has(k)) {
+            const v = Number(prev.symptomScores[sd.key]) || 0;
+            add(k, sd.label.replace(/^\d+\.\s*/, ''), v > 0 ? `${v}/10` : 'nicht aufgetreten (0)', (st) => { st.symptomScores[sd.key] = v; });
+          }
+        });
+        return rows;
+      }
+
+      function findPreviousEntryDate(dateISO) {
+        const ds = Object.keys(entriesMap).filter((d) => d < dateISO).sort();
+        const last = ds[ds.length - 1];
+        return last && daysBetweenISO(last, dateISO) <= 7 ? last : null;
+      }
+
+      let prevRowsCache = [];
+      function openPrevCheck() {
+        const target = document.getElementById('logDate').value || getTodayISO();
+        const prevDate = findPreviousEntryDate(target);
+        if (!prevDate) { showToast('Kein Eintrag in den 7 Tagen davor vorhanden.', true); return; }
+        const prev = normalizeEntry(entriesMap[prevDate], prevDate);
+        prevRowsCache = buildPrevRows(prev, currentFormState);
+        if (prevRowsCache.length === 0) { showToast('Alle Felder dieses Tages sind schon dokumentiert oder im Vergleichstag leer.'); return; }
+        document.getElementById('prevTitle').textContent = `Eintrag vom ${formatDateDE(prevDate)} prüfen`;
+        document.getElementById('prevHint').textContent = 'Nur Felder markieren, die HEUTE genauso zutreffen. Markierte Felder gelten danach als von Ihnen bestätigt. Nichts ist vorausgewählt.';
+        const list = document.getElementById('prevList');
+        list.innerHTML = '';
+        prevRowsCache.forEach((r, i) => {
+          const lab = document.createElement('label');
+          lab.className = 'prev-row';
+          lab.innerHTML = `<input type="checkbox" data-i="${i}" /><span>${escapeHtml(r.label)}: <strong>${escapeHtml(r.value)}</strong></span>`;
+          list.appendChild(lab);
+        });
+        document.getElementById('prevSheet').hidden = false;
+        document.getElementById('prevClose').focus();
+      }
+      function closePrevCheck() { document.getElementById('prevSheet').hidden = true; }
+      function initPrevCheck() {
+        document.getElementById('btnPrevCheck').addEventListener('click', openPrevCheck);
+        document.getElementById('prevClose').addEventListener('click', closePrevCheck);
+        document.getElementById('prevSheet').addEventListener('click', (e) => { if (e.target.id === 'prevSheet') closePrevCheck(); });
+        document.getElementById('prevAll').addEventListener('click', () => {
+          document.querySelectorAll('#prevList input').forEach((c) => { c.checked = true; });
+        });
+        document.getElementById('prevApply').addEventListener('click', () => {
+          const picked = Array.from(document.querySelectorAll('#prevList input:checked')).map((c) => prevRowsCache[Number(c.dataset.i)]);
+          if (picked.length === 0) { showToast('Nichts markiert.', true); return; }
+          picked.forEach((r) => { r.apply(currentFormState); markFieldRecorded(r.key); });
+          closePrevCheck();
+          syncFormUI();
+          showToast(`${picked.length} ${picked.length === 1 ? 'Feld' : 'Felder'} bestätigt – bitte prüfen und speichern.`);
+        });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.getElementById('prevSheet').hidden) closePrevCheck(); });
+      }
+
+      // ====================================================================
+      // V2.0: ABGLEICH ZWISCHEN GERÄTEN
+      // ====================================================================
+      const PRESYNC_KEY = 'limlog_v1_presync';
+
+      function cleanDeletedDays(raw) {
+        const out = {};
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+        Object.keys(raw).slice(0, 4000).forEach((k) => {
+          if (isValidISODate(k) && typeof raw[k] === 'string' && !isNaN(new Date(raw[k]).getTime())) out[k] = raw[k];
+        });
+        return out;
+      }
+
+      function entryContentKey(e, d) {
+        const n = normalizeEntry(e, d);
+        delete n.updatedAt;
+        return JSON.stringify(n);
+      }
+
+      /**
+       * Führt zwei Datenstände je Tag zusammen. Reine Funktion (ohne Zugriff auf den Speicher).
+       * Konflikt: Inhalt unterschiedlich und beide Seiten seit lastSyncAt geändert (oder noch nie abgeglichen).
+       */
+      function mergeSyncData(lEntries, rEntries, lTomb, rTomb, lastSync) {
+        const out = { entries: {}, tombstones: {}, takenFromRemote: [], pushedToRemote: [], deletedLocally: [], deletedRemotely: [], conflicts: [] };
+        const ts = (e) => (e && e.updatedAt) || '';
+        const last = lastSync || '';
+        const dates = new Set([].concat(Object.keys(lEntries), Object.keys(rEntries), Object.keys(lTomb), Object.keys(rTomb)));
+        Array.from(dates).sort().forEach((d) => {
+          const L = lEntries[d] ? normalizeEntry(lEntries[d], d) : null;
+          const R = rEntries[d] ? normalizeEntry(rEntries[d], d) : null;
+          const tL = lTomb[d] || '';
+          const tR = rTomb[d] || '';
+          const tomb = tL > tR ? tL : tR;
+          const liveL = L && !(tomb && tomb > ts(L)) ? L : null;
+          const liveR = R && !(tomb && tomb > ts(R)) ? R : null;
+          if (L && !liveL) out.deletedLocally.push(d);
+          if (R && !liveR) out.deletedRemotely.push(d);
+          if (!liveL && !liveR) { if (tomb) out.tombstones[d] = tomb; return; }
+          if (liveL && !liveR) { out.entries[d] = liveL; if (!R || !liveR) out.pushedToRemote.push(d); return; }
+          if (!liveL && liveR) { out.entries[d] = liveR; out.takenFromRemote.push(d); return; }
+          if (entryContentKey(liveL, d) === entryContentKey(liveR, d)) { out.entries[d] = ts(liveL) >= ts(liveR) ? liveL : liveR; return; }
+          const lChanged = !last || ts(liveL) > last;
+          const rChanged = !last || ts(liveR) > last;
+          if (lChanged && rChanged) { out.entries[d] = liveL; out.conflicts.push({ date: d, local: liveL, remote: liveR }); return; }
+          if (ts(liveR) > ts(liveL)) { out.entries[d] = liveR; out.takenFromRemote.push(d); } else { out.entries[d] = liveL; out.pushedToRemote.push(d); }
+        });
+        return out;
+      }
+
+      /** Ergänzende Zusammenführung der Stammdaten (Name, HIT-6, Medikamenten-Katalog, Ereignisse). */
+      function mergeSyncMeta(lm, rm) {
+        rm = rm || {};
+        const out = {
+          patientName: lm.patientName || rm.patientName || '',
+          patientDob: lm.patientDob || rm.patientDob || '',
+          hit6ByMonth: {}, medCatalog: [], eventLog: []
+        };
+        const lh = cleanHit6Map(lm.hit6ByMonth);
+        const rh = cleanHit6Map(rm.hit6ByMonth);
+        new Set([].concat(Object.keys(lh), Object.keys(rh))).forEach((k) => {
+          const a = lh[k]; const b = rh[k];
+          out.hit6ByMonth[k] = a && b ? ((b._answeredAt || '') > (a._answeredAt || '') ? b : a) : (a || b);
+        });
+        const cat = cleanMedCatalog(lm.medCatalog);
+        cleanMedCatalog(Array.isArray(rm.medCatalog) ? rm.medCatalog : []).forEach((m) => {
+          const ex = cat.find((x) => x.name.toLowerCase() === m.name.toLowerCase());
+          if (!ex) cat.push(m); else if (m.removed) ex.removed = true;
+        });
+        out.medCatalog = cat;
+        const ev = cleanEventLog(lm.eventLog);
+        cleanEventLog(rm.eventLog).forEach((e) => { if (!ev.some((x) => x.id === e.id || (x.label === e.label && x.from === e.from))) ev.push(e); });
+        out.eventLog = ev;
+        return out;
+      }
+
+      const DIFF_LABELS = { note: 'Tagesnotiz', householdNote: 'Haushalt-Notiz', triggerNote: 'Auslöser-Notiz', blockNote: 'Belastungsblock-Notiz', quickNote: 'Kurznotiz', triggers: 'Auslöser', maxLoadBlock: 'Belastungsblock', functionalStatus: 'Einschränkungsgrad', householdStatus: 'Haushalt', householdAreas: 'Haushalt-Bereiche', symptomScores: 'Symptome', medEntries: 'Medikation', medTaken: 'Medikation', restHours: 'Ruhebedarf', activeHours: 'Aktive Zeit', cognitiveStatus: 'Kognition', socialStatus: 'Teilhabe', recordedFields: 'dokumentierte Felder', followup: 'Markierung „nachtragen“', lateNoteAt: 'Nachtrags-Vermerk' };
+      function describeDiff(a, b) {
+        const na = normalizeEntry(a, a.date); const nb = normalizeEntry(b, b.date);
+        const names = [];
+        Object.keys(na).forEach((k) => {
+          if (k === 'updatedAt' || k === 'recordedSections' || k === 'date') return;
+          if (JSON.stringify(na[k]) !== JSON.stringify(nb[k])) { const n = DIFF_LABELS[k] || k; if (!names.includes(n)) names.push(n); }
+        });
+        return names.slice(0, 8).join(', ') || 'Einzelheiten';
+      }
+      function fmtStamp(iso) {
+        const d = new Date(iso);
+        return isNaN(d.getTime()) ? 'unbekannt' : `${isoToLocalDateDE(iso)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      }
+      function askConflict(c, idx, total) {
+        return new Promise((resolve) => {
+          openDialog({
+            title: `Konflikt ${idx}/${total}: ${formatDateDE(c.date)}`,
+            message: `Dieser Tag wurde auf beiden Geräten geändert.\nUnterschiede bei: ${describeDiff(c.local, c.remote)}.\nDieses Gerät: gespeichert ${fmtStamp(c.local.updatedAt)}\nDatei (anderes Gerät): gespeichert ${fmtStamp(c.remote.updatedAt)}`,
+            buttons: [
+              { label: 'Dieses Gerät behalten', onClick: () => resolve('local') },
+              { label: 'Version aus Datei nehmen', onClick: () => resolve('remote') },
+              { label: 'Abgleich abbrechen', className: 'btn-danger', onClick: () => resolve(null) }
+            ],
+            onDismiss: () => resolve(null)
+          });
+        });
+      }
+
+      function metaSnapshotObject() {
+        return {
+          patientName: document.getElementById('patientNameInput').value.trim(),
+          patientDob: document.getElementById('patientDobInput').value.trim(),
+          hit6ByMonth: hit6ByMonth, medCatalog: medCatalog, eventLog: eventLog
+        };
+      }
+
+      function parseSyncFileText(text) {
+        if (!text || !text.trim()) return { entries: {}, meta: {}, deleted: {}, empty: true };
+        let parsed;
+        try { parsed = JSON.parse(text); } catch (e) { throw new Error('Die Datei ist keine gültige JSON-Datei.'); }
+        if (!parsed || parsed.app !== 'LimLog' || !parsed.entries || typeof parsed.entries !== 'object' || Array.isArray(parsed.entries)) {
+          throw new Error('Das ist keine LimLog-Sync-Datei.');
+        }
+        const entries = {};
+        Object.keys(parsed.entries).forEach((k) => { if (isValidISODate(k) && parsed.entries[k] && typeof parsed.entries[k] === 'object') entries[k] = parsed.entries[k]; });
+        const meta = parsed.meta && typeof parsed.meta === 'object' ? parsed.meta : {};
+        return { entries, meta, deleted: cleanDeletedDays(meta.deletedDays), empty: false };
+      }
+
+      /** Führt den Abgleich aus. Gibt { payloadText, summary } zurück oder null bei Abbruch. */
+      async function performSync(remoteText) {
+        if (isFormDirty()) { showToast('Bitte zuerst den offenen Tag speichern oder verwerfen, dann abgleichen.', true); return null; }
+        const remote = parseSyncFileText(remoteText);
+        const m = mergeSyncData(entriesMap, remote.entries, deletedDays, remote.deleted, lastSyncAt);
+        const choices = {};
+        for (let i = 0; i < m.conflicts.length; i++) {
+          const c = m.conflicts[i];
+          const choice = await askConflict(c, i + 1, m.conflicts.length);
+          if (!choice) { showToast('Abgleich abgebrochen – nichts wurde verändert.'); return null; }
+          choices[c.date] = choice;
+        }
+        const merged = {};
+        Object.keys(m.entries).forEach((d) => { merged[d] = m.entries[d]; });
+        m.conflicts.forEach((c) => {
+          merged[c.date] = choices[c.date] === 'remote' ? c.remote : c.local;
+          (choices[c.date] === 'remote' ? m.takenFromRemote : m.pushedToRemote).push(c.date);
+        });
+        const mm = mergeSyncMeta(metaSnapshotObject(), remote.meta);
+
+        // Sicherung des bisherigen Standes dieses Geräts
+        try {
+          localStorage.setItem(PRESYNC_KEY, JSON.stringify({ at: new Date().toISOString(), entries: entriesMap, meta: metaSnapshotObject(), deletedDays, lastSyncAt }));
+        } catch (err) {
+          showToast('Hinweis: Rückgängig-Sicherung konnte nicht gespeichert werden (Speicher voll). Bitte vorher ein JSON-Backup erstellen.', true);
+        }
+
+        const prevEntries = entriesMap; const prevTomb = deletedDays; const prevSync = lastSyncAt;
+        entriesMap = {};
+        Object.keys(merged).forEach((d) => { entriesMap[d] = normalizeEntry(merged[d], d); });
+        deletedDays = m.tombstones;
+        hit6ByMonth = mm.hit6ByMonth; medCatalog = mm.medCatalog; eventLog = mm.eventLog;
+        document.getElementById('patientNameInput').value = mm.patientName;
+        document.getElementById('patientDobInput').value = mm.patientDob;
+        lastSyncAt = new Date().toISOString();
+        if (!saveToStorage()) { entriesMap = prevEntries; deletedDays = prevTomb; lastSyncAt = prevSync; return null; }
+        saveMetaToStorage();
+        refreshAllViews(false);
+
+        const payload = buildJsonBackupPayload(entriesMap, Object.assign(metaSnapshotObject(), { deletedDays }));
+        payload.syncedAt = lastSyncAt;
+        const summary = [
+          `Von der Datei übernommen: ${m.takenFromRemote.length} ${m.takenFromRemote.length === 1 ? 'Tag' : 'Tage'}`,
+          `An die Datei zu senden: ${m.pushedToRemote.length} ${m.pushedToRemote.length === 1 ? 'Tag' : 'Tage'}`,
+          m.conflicts.length ? `Konflikte entschieden: ${m.conflicts.length}` : '',
+          m.deletedLocally.length ? `Auf diesem Gerät gelöscht (auf anderem Gerät gelöscht): ${m.deletedLocally.map(formatSimpleDateDE).join(', ')}` : '',
+          m.deletedRemotely.length ? `In der Datei entfernt (hier gelöscht): ${m.deletedRemotely.map(formatSimpleDateDE).join(', ')}` : ''
+        ].filter(Boolean).join('\n');
+        return { payloadText: JSON.stringify(payload, null, 2), summary };
+      }
+
+      function undoLastSync() {
+        let snap = null;
+        try { snap = JSON.parse(localStorage.getItem(PRESYNC_KEY) || 'null'); } catch (e) { snap = null; }
+        if (!snap || !snap.entries) { showToast('Keine Sicherung vorhanden.', true); return; }
+        openDialog({
+          title: 'Letzten Abgleich rückgängig machen?',
+          message: `Der Stand dieses Geräts vor dem Abgleich (${fmtStamp(snap.at)}) wird wiederhergestellt. Die Sync-Datei bleibt unverändert; bis zum nächsten Abgleich weicht sie davon ab.`,
+          buttons: [
+            { label: 'Abbrechen' },
+            { label: 'Wiederherstellen', className: 'btn-danger', onClick: () => {
+              entriesMap = {};
+              Object.keys(snap.entries).forEach((d) => { if (isValidISODate(d)) entriesMap[d] = normalizeEntry(snap.entries[d], d); });
+              const sm = snap.meta || {};
+              hit6ByMonth = cleanHit6Map(sm.hit6ByMonth); medCatalog = cleanMedCatalog(sm.medCatalog); eventLog = cleanEventLog(sm.eventLog);
+              document.getElementById('patientNameInput').value = sm.patientName || '';
+              document.getElementById('patientDobInput').value = sm.patientDob || '';
+              deletedDays = cleanDeletedDays(snap.deletedDays);
+              lastSyncAt = typeof snap.lastSyncAt === 'string' ? snap.lastSyncAt : null;
+              saveToStorage(); saveMetaToStorage();
+              refreshAllViews(false);
+              syncPendingShareText = '';
+              document.getElementById('syncResult').textContent = '';
+              renderSyncStatus();
+              showToast('Stand vor dem Abgleich wiederhergestellt.');
+            } }
+          ]
+        });
+      }
+
+      // --- Dateianbindung (PC: File System Access; sonst Dateiauswahl + Teilen)
+      const SYNC_HANDLES = typeof window !== 'undefined' && 'showOpenFilePicker' in window && 'showSaveFilePicker' in window;
+      let syncHandle = null;
+      let syncPendingShareText = '';
+
+      function idbOpen() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open('limlog_sync', 1);
+          req.onupgradeneeded = () => req.result.createObjectStore('h');
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+      async function idbGet(key) {
+        try {
+          const db = await idbOpen();
+          return await new Promise((resolve) => { const r = db.transaction('h').objectStore('h').get(key); r.onsuccess = () => resolve(r.result || null); r.onerror = () => resolve(null); });
+        } catch (e) { return null; }
+      }
+      async function idbSet(key, val) {
+        try {
+          const db = await idbOpen();
+          await new Promise((resolve) => { const tx = db.transaction('h', 'readwrite'); tx.objectStore('h').put(val, key); tx.oncomplete = resolve; tx.onerror = resolve; });
+        } catch (e) { /* ignorieren */ }
+      }
+
+      function renderSyncStatus() {
+        const badge = document.getElementById('syncBadge');
+        if (!badge) return;
+        badge.textContent = lastSyncAt ? `Zuletzt: ${fmtStamp(lastSyncAt)}` : 'nie abgeglichen';
+        document.getElementById('btnSyncNow').hidden = !(SYNC_HANDLES && syncHandle);
+        document.getElementById('btnSyncNew').hidden = !SYNC_HANDLES;
+        document.getElementById('btnSyncExisting').hidden = !SYNC_HANDLES;
+        document.getElementById('btnSyncPick').hidden = SYNC_HANDLES && Boolean(syncHandle);
+        document.getElementById('btnSyncShare').hidden = !syncPendingShareText;
+        let hasSnap = false;
+        try { hasSnap = Boolean(localStorage.getItem(PRESYNC_KEY)); } catch (e) { hasSnap = false; }
+        document.getElementById('btnSyncUndo').hidden = !hasSnap;
+        document.getElementById('syncStatus').textContent = SYNC_HANDLES
+          ? (syncHandle ? `Verbundene Datei: ${syncHandle.name}` : 'Noch keine Datei verbunden. Legen Sie die Sync-Datei im OneDrive-Ordner an oder verbinden Sie eine vorhandene.')
+          : 'Dieses Gerät kann die Datei nicht dauerhaft verbinden. Der Abgleich läuft in zwei Schritten (Datei wählen, Ergebnis in OneDrive speichern).';
+      }
+
+      async function syncWithHandle() {
+        if (!syncHandle) return;
+        try {
+          if (syncHandle.queryPermission && (await syncHandle.queryPermission({ mode: 'readwrite' })) !== 'granted') {
+            if ((await syncHandle.requestPermission({ mode: 'readwrite' })) !== 'granted') { showToast('Zugriff auf die Datei wurde nicht erlaubt.', true); return; }
+          }
+          const file = await syncHandle.getFile();
+          const text = await file.text();
+          const res = await performSync(text);
+          if (!res) return;
+          const w = await syncHandle.createWritable();
+          await w.write(res.payloadText);
+          await w.close();
+          document.getElementById('syncResult').textContent = res.summary + '\nDatei aktualisiert.';
+          showToast('✓ Abgleich abgeschlossen.');
+        } catch (err) {
+          console.error(err);
+          showToast(`Abgleich nicht möglich: ${err && err.message ? err.message : err}`, true);
+        }
+        renderSyncStatus();
+      }
+
+      async function syncConnect(createNew) {
+        try {
+          let h;
+          if (createNew) {
+            h = await window.showSaveFilePicker({ suggestedName: 'LimLog_Sync.json', types: [{ description: 'LimLog-Sync-Datei', accept: { 'application/json': ['.json'] } }] });
+          } else {
+            [h] = await window.showOpenFilePicker({ types: [{ description: 'LimLog-Sync-Datei', accept: { 'application/json': ['.json'] } }] });
+          }
+          syncHandle = h;
+          await idbSet('file', h);
+          renderSyncStatus();
+          await syncWithHandle();
+        } catch (err) {
+          if (!(err && err.name === 'AbortError')) showToast(`Datei konnte nicht verbunden werden: ${err && err.message ? err.message : err}`, true);
+        }
+      }
+
+      async function syncFromPickedFile(file) {
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const res = await performSync(text);
+          if (!res) return;
+          syncPendingShareText = res.payloadText;
+          document.getElementById('syncResult').textContent = res.summary + '\nWichtig: Jetzt „Ergebnis in OneDrive speichern“ antippen und die alte Datei ersetzen, sonst sieht das andere Gerät die Änderungen nicht.';
+          showToast('Abgleich auf diesem Gerät erledigt – jetzt Ergebnis speichern.');
+        } catch (err) {
+          showToast(`Abgleich nicht möglich: ${err && err.message ? err.message : err}`, true);
+        }
+        renderSyncStatus();
+      }
+
+      async function syncShareResult() {
+        if (!syncPendingShareText) return;
+        const name = 'LimLog_Sync.json';
+        try {
+          const f = new File([syncPendingShareText], name, { type: 'application/json' });
+          if (navigator.canShare && navigator.canShare({ files: [f] })) {
+            await navigator.share({ files: [f], title: 'LimLog Sync' });
+          } else {
+            const url = URL.createObjectURL(new Blob([syncPendingShareText], { type: 'application/json' }));
+            const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 2000);
+            showToast('Datei heruntergeladen – bitte in den OneDrive-Ordner verschieben und die alte ersetzen.');
+          }
+          syncPendingShareText = '';
+          renderSyncStatus();
+        } catch (err) {
+          if (!(err && err.name === 'AbortError')) showToast(`Speichern nicht möglich: ${err && err.message ? err.message : err}`, true);
+        }
+      }
+
+      async function initSync() {
+        if (SYNC_HANDLES) { syncHandle = await idbGet('file'); }
+        document.getElementById('btnSyncNow').addEventListener('click', syncWithHandle);
+        document.getElementById('btnSyncNew').addEventListener('click', () => syncConnect(true));
+        document.getElementById('btnSyncExisting').addEventListener('click', () => syncConnect(false));
+        document.getElementById('btnSyncPick').addEventListener('click', () => document.getElementById('syncFileInput').click());
+        document.getElementById('syncFileInput').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; syncFromPickedFile(f); });
+        document.getElementById('btnSyncShare').addEventListener('click', syncShareResult);
+        document.getElementById('btnSyncUndo').addEventListener('click', undoLastSync);
+        renderSyncStatus();
+      }
+
+      const FIELD_SUGGESTIONS = {
+        householdNote: { title: 'Vorschläge: Haushalt', items: [
+          { k: 'übernommen', t: 'Von Partnerin übernommen; Fatigue ___/10, Schwindel nach ___ Min.' },
+          { k: 'nicht begonnen', t: 'Geplant: ___. Nicht begonnen; Fatigue ___/10, ___.' },
+          { k: 'unterbrochen', t: '___ nach ___ Min. unterbrochen, ___ Min. gelegen; Fatigue ___/10.' },
+          { k: 'abgebrochen', t: '___:___ Uhr: ___ nach ___ Min. abgebrochen; ___ ___/10.' },
+          { k: 'Hilfe', t: '___ nur mit Hilfe von ___ möglich; ___.' },
+          { k: 'Spaziergang', t: 'Spaziergang ___ Min., danach ___ Min. gelegen; Fatigue ___/10.' }
+        ] },
+        blockNoteInput: { title: 'Vorschläge: Belastungsblock', items: [
+          { t: '___:___ Uhr ___ nach ___ Min. beendet (Konzentrationseinbruch).' },
+          { t: '___:___ Uhr ___ nach ___ Min. beendet (Schwindel).' },
+          { t: '___ ___ Min. am Stück, dann ___ Min. Pause im Liegen.' }
+        ] },
+        triggerNote: { title: 'Vorschläge: Auslöser', items: [
+          { t: '___:___ Uhr: ___ Min. Bildschirm → ___, ab ___:___ Uhr Kopfschmerz ___/10.' },
+          { t: '___:___ Uhr: ___ Min. Gespräch → danach Erschöpfung, ___ Min. Rückzug.' },
+          { t: '___:___ Uhr Arzttermin, ___ Min. ___; ab ___:___ Uhr Fatigue ___/10, ___ Std. gelegen.' },
+          { t: '___:___ Uhr Behörde, ___ Min. ___; danach Konzentration ___/10.' },
+          { t: 'Einkauf im vollen Markt (Licht, Lärm): nach ___ Min. Kopfschmerz ___/10, beendet.' },
+          { t: 'Telefonat ___ Min.; danach Herzklopfen, Fatigue ___/10.' }
+        ] },
+        dailyNote: { title: 'Vorschläge: Tagesnotiz', items: [
+          { t: 'Kopfschmerz ___:___ Uhr ___/10, ___:___ Uhr ___/10, ___:___ Uhr nach Liegen ___/10.' },
+          { t: 'Nach ___ ___ Std. gelegen, danach nur leichte Tätigkeit im Sitzen.' },
+          { t: 'Schwindel beim Aufstehen (___x); Treppe nur mit Festhalten.' },
+          { t: 'Nacht: ca. ___ Std. geschlafen, ___x wach.' },
+          { t: 'Gesamter Tag nur in Etappen von höchstens ___ Min. machbar.' },
+          { t: 'Folgetag nach ___: morgens Fatigue ___/10, bis ___:___ Uhr im Bett.' }
+        ] }
+      };
+      let suggestTarget = null;
+
+      function selectNextGap(el, from) {
+        const v = el.value;
+        let i = v.indexOf('___', from);
+        if (i < 0 && from > 0) i = v.indexOf('___', 0);
+        if (i < 0) return false;
+        el.focus();
+        el.setSelectionRange(i, i + 3);
+        return true;
+      }
+
+      function closeSuggestSheet() {
+        const sheet = document.getElementById('suggestSheet');
+        sheet.hidden = true;
+        if (suggestTarget) { try { suggestTarget.focus(); } catch (err) { /* ignore */ } }
+      }
+
+      function openSuggestSheet(fieldId) {
+        const conf = FIELD_SUGGESTIONS[fieldId];
+        const el = document.getElementById(fieldId);
+        if (!conf || !el) return;
+        suggestTarget = el;
+        document.getElementById('sheetTitle').textContent = conf.title;
+        const ctx = fieldId === 'householdNote' ? (currentFormState.householdNote || '') : '';
+        const items = conf.items.map((it) => ({ t: it.t, match: Boolean(it.k && ctx.toLowerCase().includes(it.k.toLowerCase())) }));
+        items.sort((a, b) => Number(b.match) - Number(a.match));
+        const list = document.getElementById('sheetList');
+        list.innerHTML = '';
+        items.forEach((it) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'sheet-item' + (it.match ? ' match' : '');
+          b.innerHTML = escapeHtml(it.t) + (it.match ? '<small>passt zu Ihrer Auswahl</small>' : '');
+          b.addEventListener('click', () => {
+            const cur = el.value.trim();
+            const sep = el.tagName === 'TEXTAREA' ? '\n' : '; ';
+            const start = cur ? cur.length + sep.length : 0;
+            const next = cur ? cur + sep + it.t : it.t;
+            const max = el.maxLength > 0 ? el.maxLength : 100000;
+            if (next.length > max) { showToast(`Zu lang für dieses Feld (max. ${max} Zeichen). Bitte Feld kürzen.`, true); return; }
+            el.value = next;
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            document.getElementById('suggestSheet').hidden = true;
+            selectNextGap(el, start);
+          });
+          list.appendChild(b);
+        });
+        document.getElementById('suggestSheet').hidden = false;
+        document.getElementById('sheetClose').focus();
+      }
+
+      function initSuggestions() {
+        Object.keys(FIELD_SUGGESTIONS).forEach((id) => {
+          const el = document.getElementById(id);
+          if (!el || el.dataset.suggest) return;
+          el.dataset.suggest = '1';
+          const row = document.createElement('div');
+          row.className = 'suggest-row';
+          row.innerHTML = '<button type="button" class="btn btn-sm" data-act="open">💡 Vorschläge</button><button type="button" class="btn btn-sm" data-act="gap">▸ Lücke</button>';
+          row.addEventListener('click', (e) => {
+            const act = e.target.closest('[data-act]');
+            if (!act) return;
+            if (act.dataset.act === 'open') openSuggestSheet(id);
+            else if (!selectNextGap(el, el === document.activeElement ? el.selectionEnd : 0)) showToast('Keine Lücke (___) mehr in diesem Feld.');
+          });
+          el.insertAdjacentElement('afterend', row);
+        });
+        document.getElementById('sheetClose').addEventListener('click', closeSuggestSheet);
+        document.getElementById('suggestSheet').addEventListener('click', (e) => { if (e.target.id === 'suggestSheet') closeSuggestSheet(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.getElementById('suggestSheet').hidden) closeSuggestSheet(); });
+      }
+
+      let followupTouchedDate = '';
+      let showOnlyOpen = false;
 
       function bindEvents() {
         // Tab-Wechsel
@@ -5492,6 +6196,9 @@ if (stats.events.length > 0) {
             const cloned = normalizeEntry(JSON.parse(JSON.stringify(prevEntry)), targetDate);
             cloned.date = targetDate;
             cloned.updatedAt = new Date().toISOString();
+            cloned.quickNote = '';
+            cloned.followup = false;
+            cloned.lateNoteAt = '';
             currentFormState = cloned;
             selectedHouseholdArea = null;
             syncFormUI();
@@ -5557,6 +6264,26 @@ if (stats.events.length > 0) {
             showToast(`Eingaben für ${formatDateDE(d)} zurückgesetzt.`);
           }
         });
+
+        document.getElementById('quickNote').addEventListener('input', (e) => {
+          currentFormState.quickNote = e.target.value;
+          if (e.target.value.trim() && !currentFormState.followup && followupTouchedDate !== currentFormState.date) {
+            currentFormState.followup = true;
+            document.getElementById('followupToggle').checked = true;
+          }
+        });
+        document.getElementById('followupToggle').addEventListener('change', (e) => {
+          followupTouchedDate = currentFormState.date;
+          currentFormState.followup = Boolean(e.target.checked);
+        });
+        document.getElementById('btnOpenFilter').addEventListener('click', () => {
+          showOnlyOpen = !showOnlyOpen;
+          renderRecentEntries();
+        });
+        initSuggestions();
+        initQuickMode();
+        initSync();
+        initPrevCheck();
 
         document.getElementById('dailyNote').addEventListener('input', (e) => {
           currentFormState.note = e.target.value;
@@ -5768,22 +6495,42 @@ if (stats.events.length > 0) {
           currentFormState.householdNote = document.getElementById('householdNote').value.trim();
           currentFormState.triggerNote = document.getElementById('triggerNote').value.trim();
           currentFormState.note = document.getElementById('dailyNote').value.trim();
-          currentFormState.updatedAt = new Date().toISOString();
+          currentFormState.quickNote = document.getElementById('quickNote').value.trim();
 
-          if (!currentFormState.medTaken) {
-            currentFormState.medNames = [];
-            currentFormState.medOtherText = '';
-            currentFormState.medOverallEffect = '';
-            currentFormState.medEntries = [];
-            currentFormState.medDetailEffects = { headache: '', nausea: '', vision: '' };
-            currentFormState.medSideEffects = false;
-          }
+          const doSave = () => {
+            const prevEntry = entriesMap[dateVal] ? normalizeEntry(entriesMap[dateVal], dateVal) : null;
+            currentFormState.updatedAt = new Date().toISOString();
 
-          entriesMap[dateVal] = normalizeEntry(JSON.parse(JSON.stringify(currentFormState)), dateVal);
-          if (saveToStorage()) {
-            refreshAllViews();
-            showToast(`✓ Logbuch-Eintrag für ${formatDateDE(dateVal)} gespeichert.`);
+            if (!currentFormState.medTaken) {
+              currentFormState.medNames = [];
+              currentFormState.medOtherText = '';
+              currentFormState.medOverallEffect = '';
+              currentFormState.medEntries = [];
+              currentFormState.medDetailEffects = { headache: '', nausea: '', vision: '' };
+              currentFormState.medSideEffects = false;
+            }
+            currentFormState.lateNoteAt = computeLateNoteAt(prevEntry, currentFormState, dateVal, getTodayISO(), currentFormState.updatedAt);
+
+            entriesMap[dateVal] = normalizeEntry(JSON.parse(JSON.stringify(currentFormState)), dateVal);
+            if (deletedDays[dateVal]) { delete deletedDays[dateVal]; saveMetaToStorage(); }
+            if (saveToStorage()) {
+              refreshAllViews();
+              showToast(`✓ Logbuch-Eintrag für ${formatDateDE(dateVal)} gespeichert.`);
+            }
+          };
+
+          if (hasNoteGaps(currentFormState)) {
+            openDialog({
+              title: 'Noch Lücken in den Notizen',
+              message: 'In einer Notiz steht noch „___“. Bitte ausfüllen oder entfernen, sonst erscheint es so im Bericht.',
+              buttons: [
+                { label: 'Zurück zum Ausfüllen', className: 'btn-primary' },
+                { label: 'Trotzdem speichern', onClick: doSave }
+              ]
+            });
+            return;
           }
+          doSave();
         });
 
         // Eintrag löschen
@@ -5937,6 +6684,47 @@ if (stats.events.length > 0) {
         assert('Statistik: Monatslänge und fehlende Tage', st.daysInMonth === 31 && st.daysWithoutEntry === 29);
         assert('Statistik: Nenner je Feld (Kopfschmerz 1, Fatigue 0, Energie 0)', st.headacheRecDays === 1 && st.fatigueRecDays === 0 && st.energyRecDays === 0);
         assert('Statistik: Kopfschmerz 0 % bei 1 dokumentiertem Tag', st.headachePct === 0);
+
+        const qn = normalizeEntry({ date: '2026-02-01', quickNote: 'Stichwort', followup: true, lateNoteAt: '2026-02-03T10:00:00.000Z' }, '2026-02-01');
+        assert('V1.8: Kurznotiz/Markierung/Nachtrag werden übernommen', qn.quickNote === 'Stichwort' && qn.followup === true && qn.lateNoteAt === '2026-02-03T10:00:00.000Z');
+        const qo = normalizeEntry({ date: '2026-02-02' }, '2026-02-02');
+        assert('V1.8: Altdaten ohne neue Felder', qo.quickNote === '' && qo.followup === false && qo.lateNoteAt === '');
+        assert('V1.8: Notiz am selben Tag ist nicht nachträglich', computeLateNoteAt(null, { note: 'x' }, '2026-02-05', '2026-02-05', 'T') === '');
+        assert('V1.8: Notiz an späterem Tag ist nachträglich', computeLateNoteAt(null, { note: 'x' }, '2026-02-05', '2026-02-06', 'T1') === 'T1');
+        assert('V1.8: Unveränderte Notiz behält alten Zeitpunkt', computeLateNoteAt({ note: 'x', lateNoteAt: 'T1' }, { note: 'x' }, '2026-02-05', '2026-02-09', 'T2') === 'T1');
+        assert('V1.8: Zahlenänderung allein ist keine Notizänderung', computeLateNoteAt({ note: 'x', lateNoteAt: '' }, { note: 'x', energy: 3 }, '2026-02-05', '2026-02-09', 'T2') === '');
+        assert('V1.8: Lücken ___ werden erkannt', hasNoteGaps({ note: 'Fatigue ___/10' }) && !hasNoteGaps({ note: 'Fatigue 8/10' }));
+
+        const rankTest = rankByFrequency(['A', 'B', 'C'], { '2026-03-09': { blockActivities: ['C'] }, '2026-03-08': { blockActivities: ['C', 'B'] }, '2025-01-01': { blockActivities: ['A', 'A'] } }, 'blockActivities', '2026-03-10', 90);
+        assert('V1.9: Häufigkeit sortiert (nur letzte 90 Tage, Gleichstand nach Ursprungsreihenfolge)', rankTest.join('') === 'CBA');
+        const pv = normalizeEntry({ date: '2026-03-01', recordedFields: ['block', 'sym:fatigue', 'sym:aura', 'household'], maxLoadBlock: '20–30 Min.', symptomScores: { fatigue: 7, aura: 0 }, householdStatus: 'reduced', householdAreas: ['Kochen'], householdNote: 'x', triggers: ['Stress'] }, '2026-03-01');
+        const cu = normalizeEntry({ date: '2026-03-02', recordedFields: ['block'] }, '2026-03-02');
+        const prow = buildPrevRows(pv, cu);
+        assert('V1.9: Gestern-Zeilen enthalten nur noch nicht dokumentierte Felder', prow.length === 3 && !prow.some((r) => r.key === 'block') && prow.some((r) => r.key === 'sym:aura'));
+        const pst = JSON.parse(JSON.stringify(cu));
+        prow.forEach((r) => r.apply(pst));
+        assert('V1.9: Übernahme kopiert Auswahl, nicht Notiz/Auslöser', pst.symptomScores.fatigue === 7 && pst.householdStatus === 'reduced' && pst.householdNote === '' && pst.triggers[0] === 'Keine');
+
+        // V2.0 Abgleich
+        const E = (d, ts, note) => ({ date: d, updatedAt: ts, note: note || '', recordedFields: ['block'], maxLoadBlock: '< 20 Min.' });
+        const T0 = '2026-03-10T08:00:00.000Z', T1 = '2026-03-11T08:00:00.000Z', T2 = '2026-03-12T08:00:00.000Z';
+        let mg = mergeSyncData({ '2026-03-01': E('2026-03-01', T1, 'a') }, { '2026-03-02': E('2026-03-02', T1, 'b') }, {}, {}, T0);
+        assert('V2.0: Tage nur auf einer Seite werden ergänzt', Object.keys(mg.entries).length === 2 && mg.takenFromRemote[0] === '2026-03-02' && mg.pushedToRemote[0] === '2026-03-01' && mg.conflicts.length === 0);
+        mg = mergeSyncData({ '2026-03-01': E('2026-03-01', T0, 'alt') }, { '2026-03-01': E('2026-03-01', T2, 'neu') }, {}, {}, T1);
+        assert('V2.0: Nur Datei seit Abgleich geändert – Datei gewinnt ohne Rückfrage', mg.conflicts.length === 0 && mg.entries['2026-03-01'].note === 'neu');
+        mg = mergeSyncData({ '2026-03-01': E('2026-03-01', T2, 'hier') }, { '2026-03-01': E('2026-03-01', T1, 'dort') }, {}, {}, T0);
+        assert('V2.0: Beide seit Abgleich geändert und unterschiedlich – Konflikt', mg.conflicts.length === 1 && mg.conflicts[0].date === '2026-03-01');
+        mg = mergeSyncData({ '2026-03-01': E('2026-03-01', T2, 'gleich') }, { '2026-03-01': E('2026-03-01', T1, 'gleich') }, {}, {}, T0);
+        assert('V2.0: Gleicher Inhalt, nur anderer Zeitstempel – kein Konflikt', mg.conflicts.length === 0 && mg.entries['2026-03-01'].updatedAt === T2);
+        mg = mergeSyncData({ '2026-03-01': E('2026-03-01', T1, 'x') }, { '2026-03-01': E('2026-03-01', T2, 'y') }, {}, {}, null);
+        assert('V2.0: Erster Abgleich mit Unterschied – Konflikt statt stilles Überschreiben', mg.conflicts.length === 1);
+        mg = mergeSyncData({ '2026-03-01': E('2026-03-01', T0, 'x') }, {}, {}, { '2026-03-01': T1 }, T0);
+        assert('V2.0: Auf anderem Gerät gelöschter Tag wird hier entfernt', !mg.entries['2026-03-01'] && mg.deletedLocally[0] === '2026-03-01' && mg.tombstones['2026-03-01'] === T1);
+        mg = mergeSyncData({ '2026-03-01': E('2026-03-01', T2, 'neu geschrieben') }, {}, {}, { '2026-03-01': T1 }, T0);
+        assert('V2.0: Nach dem Löschen neu gespeicherter Tag bleibt erhalten', !!mg.entries['2026-03-01'] && !mg.tombstones['2026-03-01']);
+        const mmeta = mergeSyncMeta({ patientName: '', hit6ByMonth: {}, medCatalog: [{ name: 'A', counts: true }], eventLog: [] }, { patientName: 'N', medCatalog: [{ name: 'B', counts: false }, { name: 'a', counts: false, removed: true }], eventLog: [{ id: 'e1', label: 'Fraktur', from: '2026-01-01', type: 'injury' }] });
+        assert('V2.0: Stammdaten werden ergänzt, nichts Lokales geht verloren', mmeta.patientName === 'N' && mmeta.medCatalog.length === 2 && mmeta.eventLog.length === 1);
+        assert('V2.0: Sync-Datei ohne LimLog-Kennung wird abgelehnt', (() => { try { parseSyncFileText('{"x":1}'); return false; } catch (e) { return true; } })() && parseSyncFileText('').empty === true);
 
         const legacyTrig = normalizeEntry({ date: '2026-01-20', triggers: ['Kognitiv/Bildschirm', 'Sozial/Reize', 'Arzt/Behörde', 'Körperlich'] }, '2026-01-20');
         assert('Auslöser: alte kombinierte Werte werden getrennt', ['Kognitiv', 'Bildschirm', 'Sozial', 'Reize', 'Arzttermin', 'Behörde', 'Körperlich'].every((t) => legacyTrig.triggers.includes(t)) && !legacyTrig.triggers.some((t) => t.includes('/')));
